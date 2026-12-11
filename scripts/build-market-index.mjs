@@ -147,6 +147,15 @@ function repositoryWebUrl() {
 }
 const repositoryUrl = repositoryWebUrl()
 
+/**
+ * The icon as an inline data URL. A Git index rejects a relative icon reference,
+ * and inlining keeps the document independent of any file host.
+ */
+const icon = `data:image/svg+xml;base64,${readFileSync(join(root, 'icon.svg')).toString('base64')}`
+
+/** The index address the reader will use; a Git index applies stricter rules than an HTTP one. */
+const indexUrl = source === 'git' ? `git+${marketSource.url}.git` : 'https://example.invalid/index.json'
+
 const index = {
   format: 1,
   title: { en: 'DevEco Code DSH plugins', zh: 'DevEco Code DSH 插件' },
@@ -169,7 +178,7 @@ const index = {
       name: pkg.name,
       title,
       description,
-      icon: 'icon.svg',
+      icon,
       author: 'dsh-deveco-code contributors',
       ...pkg.homepage === undefined ? {} : { homepage: pkg.homepage },
       ...repositoryUrl === undefined ? {} : { repository: { url: repositoryUrl } },
@@ -194,7 +203,7 @@ const index = {
 
 if (args.check === true) {
   const { parseMarketIndex } = await import('@deepseek-ai/dsh-plugin-market-index')
-  parseMarketIndex(index, 'https://example.invalid/index.json')
+  parseMarketIndex(index, indexUrl)
   process.stdout.write('index.json is a valid format-1 market index\n')
 } else {
   writeFileSync(join(root, 'index.json'), `${JSON.stringify(index, null, 2)}\n`)
