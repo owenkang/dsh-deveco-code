@@ -115,7 +115,7 @@ if (source === 'npm') {
   const explicit = typeof args.commit === 'string'
   const commit = explicit ? args.commit : gitHead()
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('--commit must be a lower-case 40-hex sha')
-  if (!explicit && gitDirty()) {
+  if (!explicit && args.check !== true && gitDirty()) {
     throw new Error('the working tree has uncommitted changes; commit the release first or pass --commit <sha>')
   }
   const repository = /^git\+https:\/\/(.+?)(?:\.git)?$/.exec(pkg.repository?.url ?? '')

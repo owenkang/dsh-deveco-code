@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DevEco Code DSH plugins",
+    "zh": "DevEco Code DSH 插件"
+  },
+  "description": {
+    "en": "HarmonyOS agent capability for DeepSeek Harness.",
+    "zh": "DeepSeek Harness 的 HarmonyOS 智能体能力。"
+  },
+  "metadata": {
+    "categories": {
+      "coding": {
+        "title": {
+          "en": "Coding",
+          "zh": "编码"
+        }
+      }
+    },
+    "labels": {
+      "harmonyos": {
+        "title": {
+          "en": "HarmonyOS",
+          "zh": "HarmonyOS"
+        }
+      },
+      "arkts": {
+        "title": {
+          "en": "ArkTS",
+          "zh": "ArkTS"
+        }
+      }
+    },
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-deveco-code",
+      "title": {
+        "en": "HarmonyOS agent capability",
+        "zh": "HarmonyOS 智能体能力"
+      },
+      "description": {
+        "en": "Ports DevEco Code's HarmonyOS agent capability: bundled HarmonyOS skills, the ArkTS ruleset, and the SDD artifact tool, all executed through devecocli.",
+        "zh": "移植 DevEco Code 的 HarmonyOS 智能体能力：内置的 HarmonyOS 技能、ArkTS 规则集与 SDD 产物工具，统一通过 devecocli 执行。"
+      },
+      "icon": "icon.svg",
+      "author": "dsh-deveco-code contributors",
+      "homepage": "https://github.com/owenkang/dsh-deveco-code",
+      "repository": {
+        "url": "https://github.com/owenkang/dsh-deveco-code"
+      },
+      "metadata": {
+        "category": "coding",
+        "labels": [
+          "harmonyos",
+          "arkts"
+        ],
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "harmonyos",
+          "arkts",
+          "deveco",
+          "devecocli",
+          "agent"
+        ],
+        "sortKeys": {}
+      },
+      "dist-tags": {
+        "latest": "0.1.0"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796968863,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/owenkang/dsh-deveco-code",
+            "commit": "71f88fd217cf85ac99c72b678d6ee7652b3923ee"
+          },
+          "engines": {
+            "dsh": "^0.2.3-alpha.4"
+          }
+        }
+      ]
+    }
+  ]
+}
