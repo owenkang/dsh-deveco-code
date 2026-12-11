@@ -91,3 +91,29 @@ These need a decision that this repository cannot make on its own:
 - **Repository ownership.** The manifest names `https://github.com/owenkang/dsh-deveco-code`. If the repository moves, `repository.url` in `package.json` and the generated `source.url` in `index.json` must move together.
 - **Tracked CLI version.** The stable line is pinned to `@deveco/deveco-cli-common@1.3.12`. `hmos-one-sdk-skill` follows `1.3.14-alpha` until a stable release includes it; bump both together when the upstream line moves.
 - **Removed skill.** `ui-verification-with-deeplink` is no longer bundled because neither the repository nor the CLI package publishes it.
+
+## 9. Listing on dsh-market
+
+The community catalog at `awesome-dsh-plugin/awesome-dsh-plugin` lists one plugin per YAML file. This repository's entry is [dsh-market-entry.yml](dsh-market-entry.yml); the file name in the catalog is `data/plugins/owenkang__dsh-deveco-code.yml`, derived from the repository address.
+
+```sh
+git clone --depth 1 https://github.com/awesome-dsh-plugin/awesome-dsh-plugin.git /tmp/awesome
+cp dsh-market-entry.yml /tmp/awesome/data/plugins/owenkang__dsh-deveco-code.yml
+cd /tmp/awesome && npm ci && node scripts/generate-readme.mjs   # the same validation CI runs
+```
+
+`generate-readme.mjs` exits non-zero and prints the offending field, so a wrong file name, URL, category, or icon is caught before the pull request.
+
+Before submitting:
+
+| Gate | State |
+|---|---|
+| `dsh.bundle` in `package.json` | declared (`./cordis.patch.yml`) |
+| Repository at least 1 day old | created 2026-12-11T03:37:57Z — qualifies after 2026-12-12T03:37:57Z |
+| `dsh-plugin` topic on the repository | must be added; not automatable over SSH |
+| Raster storefront icon | `icon-180.png`, served from `raw.githubusercontent.com` |
+| Working code, no placeholder | the bundle builds, installs, and mounts |
+
+Open one pull request that adds only `data/plugins/owenkang__dsh-deveco-code.yml`. Do not edit the generated READMEs by hand and do not touch other entries.
+
+The repository age gate is a CI snapshot: a submission blocked at "0.5 days old" is re-run automatically once the repository ages past the bar, so an early pull request turns green without another push.
