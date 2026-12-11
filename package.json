@@ -74,8 +74,9 @@
     "market:index": "node scripts/build-market-index.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
     "verify:desensitize": "node scripts/check-sensitive.mjs",
+    "verify:dist": "git diff --exit-code -- lib",
     "verify": "pnpm run verify:bundle && pnpm run verify:desensitize",
-    "prepublishOnly": "pnpm run build && pnpm run test && pnpm run verify"
+    "prepublishOnly": "pnpm run build && pnpm run verify:dist && pnpm run test && pnpm run verify"
   },
   "dependencies": {
     "@deepseek-ai/dsh-agent-instructions": "0.2.3-alpha.4",
