@@ -44,7 +44,7 @@
         "en": "Ports DevEco Code's HarmonyOS agent capability: bundled HarmonyOS skills, the ArkTS ruleset, and the SDD artifact tool, all executed through devecocli.",
         "zh": "移植 DevEco Code 的 HarmonyOS 智能体能力：内置的 HarmonyOS 技能、ArkTS 规则集与 SDD 产物工具，统一通过 devecocli 执行。"
       },
-      "icon": "icon.svg",
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ikhhcm1vbnlPUyBhZ2VudCBjYXBhYmlsaXR5Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEE1OUY3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA2MkI4QyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0idXJsKCNiZykiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNMzggODRjMC0yMiAxMi00MCAyNi00MHMyNiAxOCAyNiA0MCIgc3Ryb2tlLXdpZHRoPSI4IiBvcGFjaXR5PSIwLjkiLz4KICAgIDxwYXRoIGQ9Ik0zMCA5NmM4LTEwIDE0LTE2IDM0LTE2czI2IDYgMzQgMTYiIHN0cm9rZS13aWR0aD0iOCIgb3BhY2l0eT0iMC41NSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI2NCIgY3k9IjQ0IiByPSI3IiBmaWxsPSIjRkZGRkZGIi8+Cjwvc3ZnPgo=",
       "author": "dsh-deveco-code contributors",
       "homepage": "https://github.com/owenkang/dsh-deveco-code",
       "repository": {
@@ -73,11 +73,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1796969662,
+          "publishTimestamp": 1796969813,
           "source": {
             "type": "git",
             "url": "https://github.com/owenkang/dsh-deveco-code",
-            "commit": "32115b3a13853742bca5662fe173305bdfd8fc6d"
+            "commit": "807ef911dda69d93db7faed9c5f7718ab945e934"
           },
           "engines": {
             "dsh": "^0.2.3-alpha.4"
