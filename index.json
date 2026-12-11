@@ -73,11 +73,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1796968863,
+          "publishTimestamp": 1796969662,
           "source": {
             "type": "git",
             "url": "https://github.com/owenkang/dsh-deveco-code",
-            "commit": "71f88fd217cf85ac99c72b678d6ee7652b3923ee"
+            "commit": "32115b3a13853742bca5662fe173305bdfd8fc6d"
           },
           "engines": {
             "dsh": "^0.2.3-alpha.4"
