@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Возможности агента HarmonyOS",
+    "description": "Переносит возможности агента HarmonyOS из DevEco Code: встроенные навыки HarmonyOS, набор правил ArkTS и инструмент артефактов SDD, выполняемые через devecocli."
+  }
+}

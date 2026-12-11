@@ -1,0 +1,28 @@
+{
+  "built_at": "2026-11-26T03:15:51.481Z",
+  "built_at_epoch": 1795662951.481,
+  "total_docs": 191,
+  "avg_doc_length": 3140.52,
+  "vocabulary_size": 27938,
+  "posting_entries": 127651,
+  "postings_format": "flat_number_array_interleaved",
+  "max_tf": 300,
+  "k1": 1.5,
+  "b": 0.75,
+  "title_weight": 5,
+  "description_weight": 3,
+  "breadcrumb_weight": 2,
+  "body_weight": 1,
+  "path_weight": 1,
+  "skipped": 0,
+  "compression": "gzip",
+  "tokenizer": "jieba_api",
+  "builder_version": "jieba-ts-dag-hmm-v1",
+  "document_order": "windows-path-components-lowercase",
+  "generation": "116356e0-3043-489b-97e8-7db23b9c8523",
+  "source": {
+    "kind": "directory",
+    "sha256": "3d073ea2abc34b37692cadb0fea7efca31afcd825ef85a9f4c93ecad8064f632",
+    "input_documents": 191
+  }
+}

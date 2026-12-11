@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "HarmonyOS agent capability",
+    "description": "Ports DevEco Code's HarmonyOS agent capability: bundled HarmonyOS skills, the ArkTS ruleset, and the SDD artifact tool, all executed through devecocli."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "HarmonyOS 智能体能力",
+    "description": "移植 DevEco Code 的 HarmonyOS 智能体能力：内置的 HarmonyOS 技能、ArkTS 规则集与 SDD 产物工具，统一通过 devecocli 执行。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "HarmonyOS エージェント機能",
+    "description": "DevEco Code の HarmonyOS エージェント機能を移植します。同梱の HarmonyOS スキル、ArkTS 規則集、SDD 成果物ツールを devecocli 経由で実行します。"
+  }
+}

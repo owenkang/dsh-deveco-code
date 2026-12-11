@@ -1,0 +1,24 @@
+# 传感器错误码
+---
+# 传感器错误码
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/f8/v3/7AaS7lJsRnSHWycZaCYMig/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260401T093445Z&HW-CC-Expire=86400&HW-CC-Sign=D8CF204092751BF4270D1621E6CA0021CA763577592F6B3C3177089A9C56D252)
+以下仅介绍本模块特有错误码，通用错误码请参考 [通用错误码说明文档](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/errorcode-universal) 。
+#### 14500101 传感器服务异常
+**错误信息**
+Service exception.Possible causes:1. Sensor hdf service exception;2. Sensor service ipc exception;3. Sensor data channel exception.
+**错误描述**
+当调用sensor模块on、once、off接口时，若hdi服务异常，会报此错误码。
+**可能原因**
+访问hdi服务状态异常。
+**处理步骤**
+1. 定时重试操作，如间隔1s或者按照指数增长间隔重试。
+2. 连续重试3次不可用则停止尝试，期间可优先尝试获取器件列表方式进一步获取设备可用性。
+#### 14500102 设备不支持该传感器
+**错误信息**
+The sensor is not supported by the device.
+**错误描述**
+当调用GetSingleSensor接口时，若设备不支持该传感器，会报此错误码。
+**可能原因**
+底层器件未适配传感器，设备不支持该传感器。
+**处理步骤**
+使用GetSingleSensor接口，返回14500102则表示设备不支持该传感器。

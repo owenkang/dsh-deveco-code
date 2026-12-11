@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Capacidade de agente para HarmonyOS",
+    "description": "Porta a capacidade de agente HarmonyOS do DevEco Code: as habilidades HarmonyOS incluídas, o conjunto de regras ArkTS e a ferramenta de artefatos SDD, executados via devecocli."
+  }
+}

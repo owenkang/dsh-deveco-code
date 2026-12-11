@@ -1,0 +1,113 @@
+# 密钥导入介绍及算法规格
+---
+# 密钥导入介绍及算法规格
+如果业务在HUKS外部生成密钥（比如应用间协商生成、服务器端生成），业务可以将密钥导入到HUKS中由HUKS进行管理。密钥一旦导入到HUKS中，在密钥的生命周期内，其明文仅在安全环境中进行访问操作，不会传递出安全环境。
+密钥导入的方式包含明文导入和安全导入两种方式。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/8a/v3/QAyiXlalQsmlJovVNBAgFQ/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=F7C9B83FEDBF41BA715C953B513E5DDCFE870B09B3A522954C2419F4C7533AC5)
+使用现有密钥别名作为导入的密钥别名会把现有密钥覆盖。
+从API 23开始支持 [群组密钥](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/huks-group-key-overview) 特性。
+#### 明文导入
+该方式直接将密钥明文导入HUKS，在导入过程中密钥明文会暴露在非安全环境中，一般适用于轻量级智能穿戴或低安业务。
+-
+推荐使用该方式导入的密钥类型：非对称密钥的公钥。
+-
+不推荐使用该方式导入的密钥类型：对称密钥、非对称密钥对。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/9c/v3/zeul37HTRrGdWZtTyDuknw/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=75AE3595A289BCF8F1B2FEFD4632F4B6F4EBEAB839546B11D291E2D14519774B)
+轻量级智能穿戴只支持明文导入，不支持安全导入。
+#### 安全导入
+该方式支持业务与HUKS建立端到端的加密传输通道，将密钥安全加密导入到HUKS中，确保导入过程中密钥不被泄露，适用于高安敏感业务。相较于明文导入，安全导入步骤更多，密钥材料更复杂。
+- 推荐使用该方式导入的密钥类型：对称密钥、非对称密钥对。
+下图为安全导入密钥开发时序图。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/b5/v3/UVpI9HR6TnawWEEwDybPlA/zh-cn_image_0000002628861004.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=FC61E039D0F98F246E57CBB216F2EB54270C2160B8E5107DAEA68405D40B52A7)
+根据开发流程，在安全导入密钥过程中，需要依次调用HUKS的能力包括：
+- 生成非对称密钥对并导出公钥，用于设备间密钥协商。
+- 生成对称密钥，用于加密待导入密钥。
+- 使用对称密钥加密待导入密钥，形成密钥密文。
+- 导入加密密钥。
+- 删除密钥。
+导出密钥接口返回的 [公钥明文材料是按照**X.509**格式封装](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/huks-concepts) ，导入加密密钥接口中的密钥材料需满足 **LengthData-Data** 的格式封装，形如：[(Length part1 Data part1 )……(Length partn Data partn )]。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/d4/v3/EPrYjtf1R2mBYQC2fcczzw/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=73E8819CCFBF15BCAA7C61D69A671F614BF891B978D1B6C0A89CE9C9A419F477)
+1. 安全导入密钥时，协商算法支持ECDH和X25519，协商后的Shared_Key使用AES-GCM算法加密Caller_Kek。对应算法套件定义见[HuksUnwrapSuite](js-apis-huks.md)。
+2. 安全导入不支持X.509格式。
+3. 轻量级智能穿戴只支持明文导入，不支持安全导入。
+#### 安全导入密钥材料格式
+| 内容 | 长度 |
+| --- | --- |
+| 业务公钥长度LCaller_Pk | 4字节 |
+| 业务公钥Caller_Pk | LCaller_Pk字节 |
+| Shared_Key加密参数AAD2长度LAAD2 | 4字节 |
+| Shared_Key加密参数AAD2 | LAAD2字节 |
+| Shared_Key加密参数NONCE2长度LNONCE2 | 4字节 |
+| Shared_Key加密参数NONCE2 | LNONCE2字节 |
+| Shared_Key加密参数TAG2长度LTAG2 | 4字节 |
+| Shared_Key加密参数TAG2 | LTAG2字节 |
+| Caller_Kek密文长度LCaller_Kek_enc | 4字节 |
+| Caller_Kek密文Caller_Kek_enc | LCaller_Kek_enc字节 |
+| Caller_Kek加密参数AAD3长度LAAD3 | 4字节 |
+| Caller_Kek加密参数AAD3 | LAAD3字节 |
+| Caller_Kek加密参数NONCE3长度LNONCE3 | 4字节 |
+| Caller_Kek加密参数NONCE3 | LNONCE3字节 |
+| Caller_Kek加密参数TAG3长度LTAG3 | 4字节 |
+| Caller_Kek加密参数TAG3 | LTAG3字节 |
+| 密钥明文材料长度的长度LTo_Import_Key_size | 4字节 |
+| 密钥明文材料长度To_Import_Key_size | LTo_Import_Key_size字节 |
+| To_Import_Key密文长度LTo_Import_Key_enc | 4字节 |
+| To_Import_Key密文To_Import_Key_enc | LTo_Import_Key_enc字节 |
+#### 数字信封导入
+从API 23开始支持 [数字信封](huks-key-import-overview.md) 特性。
+该方式支持以数字信封形式导入密钥，确保密钥安全导入HUKS，防止传输过程中泄露，适用于高安全敏感业务。
+推荐使用该方法导入的密钥类型：对称密钥、非对称密钥对。
+下图为数字信封导入密钥开发时序图。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/25/v3/q6M_XXcuTkS6ukWAxxxeBw/zh-cn_image_0000002659220319.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=6891E8B1D524620B1DA946F303DACD6B9DB6D490C3527B021BC2A39A3F3A419C)
+根据业务流程，导入数字信封时需要调用HUKS的能力。
+- 生成SM4密钥，用于加密将导入的密钥。
+- 使用生成的SM4密钥并采用ECB，NoPadding模式对导入密钥明文进行加密，若业务导入非对称密钥仅需加密其私钥。
+- 导出对端SM2公钥，用于加密生成的SM4密钥。
+- 使用对端导出的SM2公钥，采用NoPadding模式并指定SM3为摘要算法加密本端生成的SM4密钥。
+- 导入加密密钥。
+导出密钥接口返回的 [公钥材料格式](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/huks-concepts) 按照X.509格式封装，导入加密密钥接口返回的密钥材料按照 **LengthData-Data** 的格式封装，分别是[(Length EncSm4 Data EncSm4 )(Length EncImpKey Data EncImpKey )]。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/f2/v3/UoLuFOYBQJydIzy7phJrgQ/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=1970C9EE2AF31A73809F6C61EE0A136CB37C3060B37908D940456328043E4620)
+仅手机、平板、PC/2in1设备、TV、智能穿戴支持数字信封导入。
+#### 支持的算法
+以下为密钥导入支持的规格说明。
+![](https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_scene_100_1/4b/v3/ovFR7lPBTXygibXmIfYeIQ/note_3.0-zh-cn.png?HW-CC-KV=V1&HW-CC-Date=20260701T104827Z&HW-CC-Expire=86400&HW-CC-Sign=8EE7DE5DBAE3FA0FDAC2C043F4AC52093BEBE87F34B23CE0B912EEB32954DCF8)
+导入RSA密钥时，公钥必须大于或者等于65537。
+数字信封不支持 DSA 算法，X25519密钥和Ed25519密钥，在使用数字信封导入密钥时公钥采用裸密钥的方式在该标签中填入。
+若对端设备非HarmonyOS设备且不支持密钥管理服务，则在构造数字信封数据时需遵循以下要求:
+-
+SM2加密结果组合方式为C1C3C2，其中C1x和C1y各32字节；
+-
+SM2加密结果采用ASN.1格式，其中bigint采用大端的方式存储；
+**手机、平板、PC/2in1设备、TV、智能穿戴规格**
+| 算法 | 支持的密钥长度 | API级别 |
+| --- | --- | --- |
+| AES | 128、192、256 | 8+ |
+| RSA | 2048、3072、4096 | 8+ |
+| RSA | 1024-2048（含），必须是8的倍数 | 18+ |
+| HMAC | 8-1024（含），必须是8的倍数 | 8+ |
+| ECC | 256、384、521 | 8+ |
+| ED25519 | 256 | 8+ |
+| X25519 | 256 | 8+ |
+| DH | 2048 | 8+ |
+| SM2 | 256 | 9+ |
+| SM4 | 128 | 9+ |
+| DES | 64 | 18+ |
+| 3DES | 128、192 | 18+ |
+| ML-DSA | 安全参数集支持44、65、87 | 26.0.0+ |
+**轻量级智能穿戴规格**
+| 算法 | 支持的密钥长度 | API级别 |
+| --- | --- | --- |
+| AES | 128、192、256 | 12+ |
+| DES | 64 | 12+ |
+| 3DES | 128、192 | 12+ |
+| RSA | 1024-2048（含），必须是8的倍数 | 12+ |
+| HMAC | 8-1024（含），必须是8的倍数 | 12+ |
+| CMAC | 128 | 12+ |
+#### 导入密钥格式
+HUKS支持导入密钥类型众多，各种不同类型对应的密钥格式不尽相同。下表归纳了HUKS导入密钥所支持的密钥类型及对应的密钥材料格式。
+| 密钥类型 | 算法 | 导入格式 |
+| --- | --- | --- |
+| 对称密钥 | - | 密钥字节数据 |
+| 非对称密钥-密钥对 | - | [密钥对材料格式](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/huks-concepts) |
+| 非对称密钥-公钥 | ED25519、X25519 | 密钥字节数据，参考[导入X25519密钥公钥](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/huks-import-key-in-plaintext-arkts) |
+| 非对称密钥-公钥 | RSA、ECC、ECDH、DH、SM2、ML-DSA | X.509规范的DER格式 |
