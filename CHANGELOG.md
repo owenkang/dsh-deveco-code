@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0 (2026-12-14)
+
+Targets DeepSeek Harness `0.3.0-rc.1`. Version `0.1.0` remains the last release
+that runs on the `0.2.x` line; this release does not claim both.
+
+### Compatibility
+
+- `engines.dsh`: `^0.2.3-alpha.4` → `^0.3.0-rc.1`.
+- Every `@deepseek-ai/dsh-*` dependency pinned to `0.3.0-rc.1`, including the
+  four devDependencies and the market index generator.
+- Added the seven packages `0.3.0-rc.1` requires as install-time peers but this
+  bundle did not declare: `dsh-agent`, `dsh-error`, `dsh-llm`, `dsh-scope`,
+  `dsh-session`, `dsh-system-prompt`, `dsh-user-approval`.
+- `@deepseek-ai/cordis` peer `^4.1.0` → `~4.2.0`; the devDependency is `4.2.0`.
+- `@deepseek-ai/schemastery` `^3.19.0` → `^3.20.0`, which `dsh-settings`
+  requires as a peer.
+- Added `@deepseek-ai/dsh-agent-loop-testkit` as a devDependency.
+
+### Source
+
+No `src/` change was needed: `defineTool`, `SkillProvider`, `Subprocess`,
+`WorkingDirectory.ensure`, `PromptSection`, the bundle manifest fields, and every
+patch row and configuration field this bundle uses are unchanged in 0.3.0-rc.1.
+
+The test mount gained `MemorySessionDataService` because `SystemPrompt` now
+injects `sessionProjections`; without it the prompt and tool services stay
+inactive and the plugin's `inject` list never resolves.
+
 ## 0.1.0 (2026-12-11)
 
 First standalone release. Extracted from `@deepseek-ai/dsh-deveco-harmony`

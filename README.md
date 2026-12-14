@@ -10,7 +10,7 @@ HarmonyOS agent capability for [DeepSeek Harness](https://github.com/deepseek-ai
 
 | Requirement | Detail |
 |---|---|
-| DeepSeek Harness | `^0.2.3-alpha.4` (declared as `engines.dsh`) |
+| DeepSeek Harness | `^0.3.0-rc.1` (declared as `engines.dsh`) |
 | Node.js | `>=24.22.3` |
 | DevEco Studio | Required for builds, signing, emulators, and device deployment. Its command-line tools provide `devecocli`. |
 | `devecocli` | Must resolve through `PATH`, `~/.local/bin/devecocli`, or the `devecocliPath` option |
@@ -124,7 +124,7 @@ Release steps live in [PUBLISHING.md](PUBLISHING.md).
 | Field | Value |
 |---|---|
 | Bundle declaration | `dsh.bundle.patch: ./cordis.patch.yml`, `dsh.manifestVersion: 1` |
-| DSH compatibility | `engines.dsh: ^0.2.3-alpha.4` |
+| DSH compatibility | `engines.dsh: ^0.3.0-rc.1` |
 | Display metadata | `locale/<language>.json` `meta.title` / `meta.description` |
 | Icon | `icon.svg` (referenced by `index.json`) |
 | Index | `index.json`, format 1 of the DSH plugin market index |

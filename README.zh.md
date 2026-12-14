@@ -10,7 +10,7 @@
 
 | 项 | 要求 |
 |---|---|
-| DeepSeek Harness | `^0.2.3-alpha.4`（声明在 `engines.dsh`） |
+| DeepSeek Harness | `^0.3.0-rc.1`（声明在 `engines.dsh`） |
 | Node.js | `>=24.22.3` |
 | DevEco Studio | 编译、签名、模拟器、真机部署都需要；其命令行工具提供 `devecocli` |
 | `devecocli` | 能从 `PATH`、`~/.local/bin/devecocli` 或 `devecocliPath` 选项解析到 |
@@ -124,7 +124,7 @@ pnpm run test       # vitest
 | 字段 | 值 |
 |---|---|
 | bundle 声明 | `dsh.bundle.patch: ./cordis.patch.yml`，`dsh.manifestVersion: 1` |
-| DSH 兼容 | `engines.dsh: ^0.2.3-alpha.4` |
+| DSH 兼容 | `engines.dsh: ^0.3.0-rc.1` |
 | 展示元数据 | `locale/<language>.json` 的 `meta.title` / `meta.description` |
 | 图标 | `icon.svg`（`index.json` 引用） |
 | 索引 | `index.json`，DSH 插件市场索引格式 1 |
