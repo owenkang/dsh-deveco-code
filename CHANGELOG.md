@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 (2026-12-15)
+
+### Localization
+
+- `locale/zh.json` declares `meta.detail: README.zh.md` and `locale/en.json`
+  declares `meta.detail: README.md`. The DSH plugin detail page resolves the
+  document through the locale chain, so a Chinese UI now shows the Chinese
+  README instead of falling back to the English package README.
+
 ## 0.2.0 (2026-12-14)
 
 Targets DeepSeek Harness `0.3.0-rc.1`. Version `0.1.0` remains the last release
