@@ -68,16 +68,16 @@
         "sortKeys": {}
       },
       "dist-tags": {
-        "latest": "0.2.0"
+        "latest": "0.2.1"
       },
       "versions": [
         {
-          "version": "0.2.0",
-          "publishTimestamp": 1797232108,
+          "version": "0.2.1",
+          "publishTimestamp": 1797301012,
           "source": {
             "type": "git",
             "url": "https://github.com/owenkang/dsh-deveco-code",
-            "commit": "47e0c1042722915ccf215da53a5a7457f8852e4d"
+            "commit": "a0de2594893a531d8c98ec9dbe812f20343f48c1"
           },
           "engines": {
             "dsh": "^0.3.0-rc.1"
