@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2 (2026-12-16)
+
+### Packaging
+
+- All 39 `@deepseek-ai/dsh-*` packages moved from `dependencies` to
+  `peerDependencies` (`^0.3.0-rc.1`). The DSH plugin manager warns when a
+  plugin lists DSH's own packages as dependencies, because the profile would
+  install a second copy next to the ones DSH ships.
+- `dependencies` now holds only `@deepseek-ai/schemastery` and `js-yaml`.
+- The packages used only for building and testing are in `devDependencies`.
+
 ## 0.2.1 (2026-12-15)
 
 ### Localization
