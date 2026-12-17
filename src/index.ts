@@ -22,7 +22,7 @@ import { registerHarmonyTools } from './tools.ts'
 export const name = 'deveco-harmony'
 
 /** Services this plugin needs before it mounts. */
-export const inject = ['tools', 'skills', 'systemPrompt', 'subprocess']
+export const inject = ['tools', 'skills', 'systemPrompt', 'subprocess', 'workingDirectory']
 
 /** Deployment-varying choices for the bundled HarmonyOS assets and command line. */
 export interface Config {

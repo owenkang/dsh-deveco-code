@@ -43,6 +43,8 @@ The bundle joins the profile's `dsh.profile.bundles` only after it is enabled; e
 | `harmony-full` | Everyday use: every standard tool plus the HarmonyOS capability | Build prompt plus the ruleset |
 | `harmony-ask` | Read-only HarmonyOS Q&A over the project and `devecocli docs` | Ask prompt plus the ruleset |
 
+`harmony` and `harmony-full` mount plan mode, so `/plan <message>` enters plan mode and `/plan off` leaves it; the other presets do not register that command.
+
 The capability mounts with the profile, not globally, so a session that never selects a preset pays no catalog or tool-schema cost.
 
 ## Tools

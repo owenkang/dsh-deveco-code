@@ -37,6 +37,7 @@ async function mount(config: DevecoHarmony.Config = {}): Promise<Mounted> {
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(SubprocessLocal)
+  ctx.reflect.provide('workingDirectory', { ensure: async () => process.cwd() })
   const fiber = await ctx.plugin(DevecoHarmony, config)
   return { ctx, fiber }
 }
@@ -97,6 +98,10 @@ describe('deveco-harmony prompt', () => {
 })
 
 describe('deveco-harmony configuration', () => {
+  it('injects the working directory service its tools resolve', () => {
+    expect(DevecoHarmony.inject).toContain('workingDirectory')
+  })
+
   it('accepts an explicit DevEco Studio root without changing the mounted surface', async () => {
     const { ctx } = await mount({ devecoHome: '/opt/deveco-studio' })
     expect((await ctx.skills.list()).length).toBe(6)

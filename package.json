@@ -1,6 +1,6 @@
 {
   "name": "dsh-deveco-code",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "HarmonyOS agent capability for DeepSeek Harness, ported from DevEco Code: bundled HarmonyOS skills, the ArkTS ruleset, devecocli-backed tools, and agent presets",
   "keywords": [
     "dsh",

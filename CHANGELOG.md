@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.3 (2026-12-17)
+
+### Fixes
+
+- The `harmony` preset now mounts the `planning` group (`@deepseek-ai/dsh-plan-mode`),
+  so `/plan`, `/plan off` and `exit_plan_mode` work there as they already did in
+  `harmony-full`. Before, `/plan` in `harmony` was an unregistered command and
+  the client answered "unknown or malformed command".
+- `workingDirectory` joined the plugin's `inject` list. The `harmony_*` tools and
+  `spec_write` resolve the agent working directory through
+  `ctx.workingDirectory.ensure()`; without the declaration cordis 4.2 rejects
+  the access and every call failed with
+  `cannot get property "workingDirectory" without inject`.
+
 ## 0.2.2 (2026-12-16)
 
 ### Packaging

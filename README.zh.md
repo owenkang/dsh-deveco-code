@@ -43,6 +43,8 @@ bundle 只有在启用后才进入 profile 的 `dsh.profile.bundles`；在 **插
 | `harmony-full` | 日常使用：全部标准工具加 HarmonyOS 能力 | build 提示词加规则集 |
 | `harmony-ask` | 只读的 HarmonyOS 问答，依据项目与 `devecocli docs` 回答 | ask 提示词加规则集 |
 
+`harmony` 与 `harmony-full` 挂载了计划模式，可用 `/plan <说明>` 进入、`/plan off` 退出；其余预设不注册该命令。
+
 能力随预设挂载，不全局生效；不选这些预设的会话不承担目录行与工具 schema 的 token 成本。
 
 ## 工具
