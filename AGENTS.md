@@ -23,9 +23,9 @@
 | 项 | 事实 |
 |---|---|
 | 包名 | `dsh-deveco-code`（npm 公开包，`publishConfig.access: public`） |
-| 版本 | `0.3.0`（`package.json` 工作树改动；截至 2026-12-25 10:37 未提交、未发布 npm） |
-| 最近已提交版本 | HEAD 为 `f533129`（`chore: publish market index for 0.2.3`，对应 0.2.3）；分支 `main`，跟踪 `origin/main` |
-| 市场索引 | `index.json` 的 `dist-tags.latest` 仍为 `0.2.3`（commit `64c8129…`，`engines.dsh: ^0.3.0-rc.1`），尚未生成 0.3.0 条目 |
+| 版本 | `0.3.0`（0.3.0 release 提交 `96d61d7`；未推送远端、未发布 npm） |
+| 最近已提交版本 | `96d61d7`（`release: 0.3.0 for DeepSeek Harness 0.3.0-rc.5`）与随后的 `chore: publish market index for 0.3.0`；此前为 `f533129`（`chore: publish market index for 0.2.3`）；分支 `main`，跟踪 `origin/main` |
+| 市场索引 | `index.json` 的 `dist-tags.latest` 为 `0.3.0`，版本条目 `source.commit` 指向 `96d61d7`，`engines.dsh: ^0.3.0-rc.5` |
 | 仓库 | `github.com/owenkang/dsh-deveco-code`（`package.json` 的 `repository.url`、`index.json`、`dsh-market-entry.yml` 三处一致） |
 | 运行时 | Node.js `>=24.22.3`；pnpm `11.28.5`；`type: module`（ESM） |
 | 宿主兼容 | `engines.dsh: ^0.3.0-rc.5`；`@deepseek-ai/cordis` peer `~4.2.1`；`@deepseek-ai/schemastery` `^3.20.1` |
@@ -33,11 +33,11 @@
 | 许可 | Apache-2.0（`LICENSE`）；移植的资产保留上游 Apache-2.0 / MIT 声明（`NOTICE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/MIT.txt`） |
 | 仓库内状态 | `lib/` 构建产物随仓库提交（Git 源安装无需构建步骤）；源码改动后必须重建并提交 `lib/` |
 
-当前状态（2026-12-25 10:35–10:37 复核，工作树未提交）：
+当前状态（2026-12-25 提交与索引生成后）：
 
-- 在 10:35 的快照上实测：`./node_modules/.bin/tsc -p tsconfig.json --noEmit` 通过；`./node_modules/.bin/vitest run` 34/34 通过（3 个测试文件）；`node scripts/verify-bundle.mjs` 输出 `bundle patch OK: 5 presets, 97 rows`；`node scripts/check-sensitive.mjs` 输出 `no sensitive content found`。`lib/` 已在 10:33 重建但未提交，工作树为 21 个未提交删除（退役提示词文件）、129 个已修改文件、10 个未跟踪条目（含本文件），`verify:dist` 当前不会通过。
-- 默认 `devecocliPath` 的验证依据 `CHANGELOG.md` 0.3.0：前序会话用 `runDevecocli` 实测默认的 `npm:@deveco/deveco-cli@1.3.14-alpha` 经 `npx --yes` 解析，`--version` 返回 `1.3.14-alpha`，`check arkts --help` 包含 ArkTS 静态检查帮助。本轮只复跑单元测试与静态校验，没有重跑该网络调用。
-- 提示词资产收敛为 `assets/prompts/{ask,build,debug,dfx}.txt` 与 `rules/common.txt`；退役的上游 agent prompt、`parts/` 与 `deveco-studio/` 镜像已在工作树删除（未提交），不再随包携带。
+- release 提交前实测：`pnpm run typecheck` 通过；`pnpm run test` 34/34 通过（3 个测试文件）；`pnpm run build` 重建 `lib/`；`pnpm run verify` 输出 `bundle patch OK: 5 presets, 97 rows` 与 `no sensitive content found`。0.3.0 release 提交为 `96d61d7`，随后 `pnpm run market:index` 生成 0.3.0 条目并在 `chore: publish market index for 0.3.0` 中提交 `index.json` 与本文件的最终状态；未推送远端、未发布 npm。
+- 本轮用 `runDevecocli` 实测默认的 `npm:@deveco/deveco-cli@1.3.14-alpha`：`resolveDevecocliInvocation` 解析到 `npx`，前缀参数 `['--yes', '@deveco/deveco-cli@1.3.14-alpha']`；`--version` 退出码 0、stdout 为 `1.3.14-alpha`；`check arkts --help` 包含 `Run ArkTS static checks on .ets source files`。
+- 提示词资产收敛为 `assets/prompts/{ask,build,debug,dfx}.txt` 与 `rules/common.txt`；退役的上游 agent prompt、`parts/` 与 `deveco-studio/` 镜像已删除并随 0.3.0 release 提交，不再随包携带。
 
 ### 上游关系与同步基线
 
@@ -201,7 +201,7 @@ cordis.patch.yml  ──► 五个 @deepseek-ai/dsh-agent-preset 预设
 ├── tsconfig.json             # 类型检查与测试覆盖（src + tests），严格模式
 ├── tsconfig.build.json       # 仅 src → lib 的构建配置
 ├── cordis.patch.yml          # bundle 补丁：五个预设及其插件行
-├── index.json                # DSH 插件市场索引（format 1，当前仍为 0.2.3）
+├── index.json                # DSH 插件市场索引（format 1，当前 0.3.0）
 ├── dsh-market-entry.yml      # awesome-dsh-plugin 社区目录投稿条目
 ├── locale/*.json             # 8 种语言（de/en/es/fr/ja/pt/ru/zh）的 meta.title/description；en/zh 另有 meta.detail
 ├── icon.svg / icon-180.png   # 矢量图标与 180×180 栅格商店图标
@@ -274,7 +274,7 @@ cordis.patch.yml  ──► 五个 @deepseek-ai/dsh-agent-preset 预设
 
 ### 其他根文件
 
-- `index.json`：市场索引（format 1）。当前 `dist-tags.latest: "0.2.3"`，版本条目 `source: { type: "git", url: "https://github.com/owenkang/dsh-deveco-code", commit: "64c8129…" }`，`engines.dsh: "^0.3.0-rc.1"`；由 `scripts/build-market-index.mjs` 生成，不手改。
+- `index.json`：市场索引（format 1）。当前 `dist-tags.latest: "0.3.0"`，版本条目 `source: { type: "git", url: "https://github.com/owenkang/dsh-deveco-code", commit: "96d61d7…" }`，`engines.dsh: "^0.3.0-rc.5"`；由 `scripts/build-market-index.mjs` 生成，不手改。
 - `dsh-market-entry.yml`：awesome-dsh-plugin 社区目录（`data/plugins/owenkang__dsh-deveco-code.yml`）投稿条目；`category: dev`，`url` 为本仓库，`icon` 指向仓库 `icon-180.png` 的 raw 地址；不含版本号，发版后无需改。投稿流程见 `PUBLISHING.md` §9。
 - `locale/*.json`：8 种语言的展示标题与描述；`locale/en.json` 的 `meta.detail: "README.md"`、`locale/zh.json` 的 `meta.detail: "README.zh.md"` 决定插件详情页正文（0.2.1 起中文界面默认显示中文 README）。
 - `README.md` / `README.zh.md`：功能、安装、预设、工具、配置、平台支持、移植范围与同步基线；两者内容需同步更新。
@@ -370,13 +370,13 @@ cordis.patch.yml  ──► 五个 @deepseek-ai/dsh-agent-preset 预设
 以下为截至 2026-12-25 的已知事实与边界；标「未验证」的项不得在交付说明中写成已通过。
 
 - 平台验证范围：macOS 是本机实际构建与测试的平台（2026-12-25 10:35 在当前工作树快照上实测：`tsc -p tsconfig.json --noEmit` 通过、`vitest run` 34/34、`verify-bundle` 输出 `5 presets, 97 rows`、`check-sensitive` 无命中）。Linux 走与 macOS 相同的代码路径，`PATH` 与 `~/.local/bin` 解析逻辑一致，但本版本未在 Linux 主机实际运行；Windows 通过补丁切换到 `dsh-tool-pwsh`、命令名的 `resolveDevecocli` 查 `devecocli.cmd`，默认 npm 规格依赖 `npx`，代码路径存在但未在 Windows 主机实际运行。测试中的两个临时项目用例在 POSIX 平台执行，Windows 自动跳过。
-- 未在本轮实测的链路：真实 `devecocli` 的 build/run/check/docs/ui 调用、真实设备部署、默认 npm 规格的在线解析、插件安装/启用与市场安装路径。`CHANGELOG.md` 0.3.0 记录前序会话对真实 `devecocli` `1.3.14-alpha`（`arkts_static_check` 通过案例与截断语法错误案例）及默认 npm 规格（经 `runDevecocli` 解析并返回版本、`check arkts --help` 含 ArkTS 静态检查帮助）的验证；本轮仅复跑单元测试与静态校验，没有重跑这些外部链路。
+- 已验证与未验证的链路：真实 `devecocli` `1.3.14-alpha` 的 `arkts_static_check` 通过案例与截断语法错误案例、默认 npm 规格的 `--version` 与 `check arkts --help` 均已在本会话实测（见 `CHANGELOG.md` 0.3.0）；未在本轮实测真实 `build/run/docs/ui` 调用、真实设备部署、插件安装/启用与市场安装路径。
 - `arkts_static_check` 的「每个问题最多一次」由 `ask` 等提示词约束，DSH 工具执行不暴露 last-user-message id，工具层不能硬性拒绝第二次调用。
 - `classifyArktsCheck` 在 `exitCode === null` 时输出的超时提示文本固定按 `ARKTS_CHECK_TIMEOUT_MS`（20 秒）渲染；若通过 `toolTimeoutMs` 把实际截止时间降到更短，报告中的秒数仍显示 20s，实际截止以 `runArktsCheck` 的 `Math.min` 为准。
 - `spec_write` 描述要求只用于新建工件，实现不检查目标文件是否已存在，会覆盖写入；需要防止覆盖现有工件时应先自行确认文件状态。
 - `prompt: goal`、`plan`、`explore`、`spec-implementation`、`spec-verify` 保留为仅注入规则集的兼容别名（对应的上游 agent prompt 已不再携带）；上游 DevEco Code 已移除 `goal` agent。给这些模式配置不会得到对应的上游提示词。
 - 项目技能发现结果依赖 DSH 技能目录缓存：磁盘上新增或修改 `.deveco/skill(s)/**/SKILL.md` 后，在新会话或 reload 后的下一次目录刷新才生效。内置技能在挂载时扫描一次，新增内置目录需重新挂载。
-- 退役的上游提示词文件（`plan`/`explore`/`goal`/`spec-implementation`/`spec-verify`/`compaction`/`summary`/`title`、`parts/`、`deveco-studio/`）已从工作树删除（截至 2026-12-25 10:37 该删除未提交）；`assets/prompts/` 只剩 `ask.txt`、`build.txt`、`debug.txt`、`dfx.txt`、`rules/common.txt`。
+- 退役的上游提示词文件（`plan`/`explore`/`goal`/`spec-implementation`/`spec-verify`/`compaction`/`summary`/`title`、`parts/`、`deveco-studio/`）已删除并随 0.3.0 release 提交；`assets/prompts/` 只剩 `ask.txt`、`build.txt`、`debug.txt`、`dfx.txt`、`rules/common.txt`。
 - 默认 `devecocliPath` 走 `npx --yes npm:@deveco/deveco-cli@1.3.14-alpha`：第一次调用需要 npm/npx 可用并下载 CLI 到 npm 缓存（首次需要缓存或网络，之后复用缓存）；离线或禁网环境应显式把 `devecocliPath` 设为已安装的本地命令或绝对路径。`npm:` 规格只接受精确版本；无版本、版本范围、空格或含 shell 语法的值在 spawn 前抛错。
 - 依赖升级风险：DSH 0.3.0-rc.x 版本的升级曾两次迫使测试适配（0.2.0 需要 `MemorySessionDataService` 才能激活 `SystemPrompt` 与工具服务；0.2.3 需要声明 `workingDirectory`）。未来宿主升级若引入新服务依赖，先跑 `typecheck`/`test` 定位缺失的 inject/服务，再改 `src/index.ts` 与 `mount()`。
 - 本机 pnpm 会打印 `ERR_PNPM_IGNORED_BUILDS`（esbuild 等构建脚本未批准）与脚本前安装失败的警告，当前不影响 typecheck/test/verify 的退出码与结果（见 §5.1）。
@@ -393,3 +393,4 @@ cordis.patch.yml  ──► 五个 @deepseek-ai/dsh-agent-preset 预设
 - **2026-12-17｜0.2.3 修复 `/plan` 与 `workingDirectory` 注入**：`harmony` 预设挂载 `planning` 分组（`@deepseek-ai/dsh-plan-mode`）恢复 `/plan`、`/plan off`、`exit_plan_mode`；插件 `inject` 增加 `'workingDirectory'`，修复 `harmony_*` 与 `spec_write` 调用 `ctx.workingDirectory.ensure` 时因未注入而被 cordis 4.2 拒绝（`cannot get property "workingDirectory" without inject`）。影响：`cordis.patch.yml`、`src/index.ts`、测试、`README.md`/`README.zh.md`、`index.json`（指向 64c8129）。
 - **2026-12-25｜0.3.0 升级到 DSH 0.3.0-rc.5（工作树改动，未提交、未发布）**：`engines.dsh` 改为 `^0.3.0-rc.5`，全部 peer/dev 依赖改为 `0.3.0-rc.5`，`cordis` peer `~4.2.1`、`schemastery` `^3.20.1`。新增 `arkts_static_check` 工具（`src/arkts-check.ts` 移植上游 `45366aa`，20 秒上限，所有挂载本包的预设可用）并更新 `src/tools.ts`/`src/index.ts`；项目技能发现（`src/skills.ts` 增加 `.deveco/skill(s)/**/SKILL.md` 向上扫描到 worktree 根、`rank 100`、kebab-case 校验与容错）；提示词归属改为 DSH 维护（`full` 用本包维护的 `build.txt`，`ask`/`debug`/`dfx` 用 DSH 适配文本；退役上游 prompt 文件 `plan`/`explore`/`goal`/`spec-implementation`/`spec-verify`/`compaction`/`summary`/`title`、`parts/`、`deveco-studio/` 从工作树删除；`rules` 与退役模式只注规则集）；`devecocliPath` 新增 `npm:<name>@<exact-version>` 规格经 `npx --yes` 执行，默认值改为 `npm:@deveco/deveco-cli@1.3.14-alpha`（原 `devecocli` 命令仍可配置，命令名在 PATH 未命中时回退 `~/.local/bin/devecocli`），`src/cli.ts` 新增 `DEFAULT_DECVOCLI_PATH`、`devecocliTarget`、`resolveDevecocliInvocation`；测试增至 34 例（`deveco-harmony` 15、`cli` 11、`arkts-check` 8）；`scripts/verify-bundle.mjs` 增加 `promptFiles` 映射与未知 prompt 模式校验；同步 DevEco Code `develop` `367fe65…`（`hmos-design-to-arkts` 的 D2A 保真检查与 Figma 资产检查、`deveco-cli` 文档扩充、`hmos-dfx-analyzer` 多输入合并与编码注意事项等）以及 `@deveco/deveco-cli-common@1.3.14-alpha` 的四个技能；`README.md`/`README.zh.md`/`PUBLISHING.md`/`CHANGELOG.md`/`dsh-market-entry.yml` 同步更新，`lib/` 已重建。影响范围：`package.json`、`pnpm-lock.yaml`、`src/`、`tests/`、`scripts/verify-bundle.mjs`、`assets/`（含 21 个被删除的上游 prompt 文件）、`lib/`、`README.md`、`README.zh.md`、`PUBLISHING.md`、`CHANGELOG.md`、`dsh-market-entry.yml`。截至 2026-12-25 10:37 核对：HEAD 仍为 `f533129`，`index.json` 仍为 0.2.3，以上改动全部未提交、未发布；工作树状态为 21 删除 / 129 修改 / 10 未跟踪。
 - **2026-12-25｜文档：新增并复核 AGENTS.md**：创建本文件，汇总项目定位、五个预设、七个工具、技能与提示词机制、SDD 校验、架构与配置、模块职责、开发与发布规范、已知约束与按时间正序的历史记录，并写入维护规则（功能变更/架构调整/规范更新时同步修订，并在 §7 末尾追加记录）。初稿基于 10:27 快照；并发完成的 prompt 归属收敛与 `devecocliPath` npm 默认值改动后，于 10:35–10:37 按最新源码、测试、`scripts/verify-bundle.mjs` 与工作树状态复核修订（包括 34 例测试、退役 prompt 删除、默认 npm 规格与未提交状态，修正了初稿中把未提交状态写成已提交、测试数 30 与部分预设/模块描述过时的条目）。影响范围：仅仓库根目录新增/更新 `AGENTS.md`，未改动 `package.json`、`files` 白名单或任何源码与发布产物；文件受 `verify:desensitize` 扫描。
+- **2026-12-25｜0.3.0 提交与市场索引落地**：release 提交 `96d61d7`（`release: 0.3.0 for DeepSeek Harness 0.3.0-rc.5`）后，在干净工作树运行 `pnpm run market:index` 生成并校验 `index.json`（`dist-tags.latest: "0.3.0"`，`source.commit` 指向 `96d61d7`，`engines.dsh: ^0.3.0-rc.5`），随 `chore: publish market index for 0.3.0` 与本文件最终状态一并提交。未推送远端、未发布 npm；web profile 保持已发布的 0.2.3 不切换（用户反馈「暂时保留」）。本次改动：`devecocliPath` 默认指向 `npm:@deveco/deveco-cli@1.3.14-alpha` 且支持固定版本 `npm:` 规格经 `npx --yes` 解析；提示词集合收敛为 `ask`/`build`/`debug`/`dfx` 与 `rules/common.txt`，退役上游 prompt 与镜像文件删除、对应模式仅注入规则集；未移植能力（`ux_truncation_check`、hdc-guard、IDE 面板与 MCP）在 README/CHANGELOG 给出 DSH 侧替代；测试 34 例全部通过。影响范围：`index.json`、`AGENTS.md`、`src/cli.ts`、`src/prompt.ts`、`src/index.ts`、`tests/`、`assets/prompts/`、两处视觉校准文档、`scripts/verify-bundle.mjs`、`README.md`/`README.zh.md`/`CHANGELOG.md`/`PUBLISHING.md`、`lib/`。
