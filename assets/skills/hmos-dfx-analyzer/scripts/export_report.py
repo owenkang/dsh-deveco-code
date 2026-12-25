@@ -4,11 +4,13 @@
 Usage:
   python export_report.py --type cpp_crash --title "..." < report.md
   python export_report.py --type js_crash --input report.md --output-dir <dir>
+  python export_report.py --type batch --input 00-summary.md --input 01-appfreeze.md --input 02-cppcrash.md
 
 Writes <output-dir>/dfx-report-<type>-<YYYYMMDD-HHMMSS>.html (output-dir
 defaults to dfx-reports under the current working directory, i.e. the
 project directory the tool was started in) and prints the absolute path of the
-written file to stdout.
+written file to stdout. Repeated --input files are joined in order with a ---
+separator (batch sections).
 
 Style contract: the HTML skeleton and all CSS live in report_template.html
 (next to this script) as the single source of truth for report styling — the
@@ -274,6 +276,7 @@ TYPE_LABELS = {
     "app_freeze": "应用冻屏（AppFreeze）",
     "sample_stack": "采样栈（增强日志）",
     "white_screen": "非崩溃型白屏（WhiteScreen）",
+    "batch": "批量合并报告",
     "unknown": "无法判定",
 }
 
@@ -334,13 +337,16 @@ def main():
     parser = argparse.ArgumentParser(description="Export DFX analysis report markdown to a self-contained HTML file.")
     parser.add_argument("--type", required=True, help="fault type from the triage verdict (e.g. cpp_crash)")
     parser.add_argument("--title", default="", help="report title; defaults to 'DFX 故障分析报告 - <type>'")
-    parser.add_argument("--input", help="markdown report file; reads stdin when omitted")
+    parser.add_argument("--input", action="append", help="markdown report file; repeat for batch sections, joined in order with --- separators; reads stdin when omitted")
     parser.add_argument("--output-dir", help="output directory; defaults to <cwd>/dfx-reports")
     args = parser.parse_args()
 
     if args.input:
-        with open(args.input, "r", encoding="utf-8") as f:
-            md = f.read()
+        parts = []
+        for input_path in args.input:
+            with open(input_path, "r", encoding="utf-8") as f:
+                parts.append(f.read())
+        md = "\n\n---\n\n".join(parts)
     else:
         md = sys.stdin.read()
 

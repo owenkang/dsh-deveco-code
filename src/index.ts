@@ -4,8 +4,9 @@
  * Mounting this plugin publishes the six bundled HarmonyOS skills, injects the
  * ArkTS ruleset DevEco Code gives its ArkTS-writing agents, registers the
  * `devecocli`-backed HarmonyOS tools (`harmony_build`, `harmony_run`,
- * `harmony_check`, `harmony_docs`, `harmony_ui`), and adds the `spec_write` SDD
- * artifact tool. `devecocli` remains the execution surface, exactly as upstream.
+ * `harmony_check`, `harmony_docs`, `harmony_ui`, `arkts_static_check`), and adds
+ * the `spec_write` SDD artifact tool. `devecocli` remains the execution surface,
+ * exactly as upstream.
  * @module dsh-deveco-code
  */
 
@@ -17,6 +18,7 @@ import { registerPrompt, type PromptMode } from './prompt.ts'
 import { registerSkills } from './skills.ts'
 import { registerSpecWrite } from './spec-write.ts'
 import { registerHarmonyTools } from './tools.ts'
+import { DEFAULT_DECVOCLI_PATH } from './cli.ts'
 
 /** Plugin name registered with the Loader. */
 export const name = 'deveco-harmony'
@@ -29,13 +31,18 @@ export interface Config {
   /** Absolute directory holding `skills/` and `prompts/`; defaults to this package's `assets/`. */
   assetRoot?: string
   /**
-   * Prompt text to inject: `rules` publishes DevEco Code's ArkTS ruleset, a named
-   * agent mode (`debug`, `plan`, `explore`, `dfx`, `goal`, `spec-implementation`,
-   * `spec-verify`) publishes that upstream agent prompt followed by the ruleset,
-   * `full` publishes the default build prompt, and `none` publishes nothing.
+   * Prompt text to inject: `rules` publishes DevEco Code's ArkTS ruleset; `full`
+   * prepends the DSH-native build prompt; `debug`, `ask`, and `dfx` prepend
+   * their DSH-adapted agent prompts. The retired upstream modes (`plan`,
+   * `explore`, `goal`, `spec-implementation`, `spec-verify`) are compatibility
+   * aliases that inject the ruleset only, and `none` publishes nothing.
    */
   prompt?: PromptMode
-  /** `devecocli` command name or absolute path resolved through `ctx.subprocess`. */
+  /**
+   * `devecocli` command name or absolute path resolved through `ctx.subprocess`,
+   * or an `npm:<name>@<version>` spec run through `npx --yes`. Defaults to
+   * {@link DEFAULT_DECVOCLI_PATH} (`1.3.14-alpha`).
+   */
   devecocliPath?: string
   /**
    * DevEco Studio installation root passed to `devecocli` as `DEVECO_HOME`.
@@ -65,7 +72,7 @@ export const Config: z<Config> = z.object({
     'spec-implementation',
     'spec-verify',
   ] as const).default('rules'),
-  devecocliPath: z.string().min(1).default('devecocli'),
+  devecocliPath: z.string().min(1).default(DEFAULT_DECVOCLI_PATH),
   devecoHome: z.string().min(1),
   toolTimeoutMs: z.number().min(1).default(15 * 60 * 1000),
   maxOutputBytes: z.number().min(1).default(64 * 1024),
@@ -83,7 +90,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   registerSkills(ctx, join(assetRoot, 'skills'))
   registerSpecWrite(ctx)
   registerHarmonyTools(ctx, {
-    executable: config.devecocliPath ?? 'devecocli',
+    executable: config.devecocliPath ?? DEFAULT_DECVOCLI_PATH,
     timeoutMs: config.toolTimeoutMs ?? 15 * 60 * 1000,
     maxBytes: config.maxOutputBytes ?? 64 * 1024,
     env: config.devecoHome === undefined ? undefined : { DEVECO_HOME: config.devecoHome },

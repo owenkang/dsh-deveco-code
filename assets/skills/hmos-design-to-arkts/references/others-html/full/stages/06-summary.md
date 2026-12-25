@@ -11,7 +11,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todowrite`；成功前不得执行阶段工作。
+读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todo_write`；成功前不得执行阶段工作。
 
 ## 目标
 
@@ -33,7 +33,7 @@
    - **权威产物与实现的一致性核对**：说明实现取值是否来自 `layout-facts.json`，列出报告中仍未闭合的差异项
    - **已知限制**：临时预览、占位页、近似实现、参考图未覆盖的区域等，逐条列出
 6. 按主 Skill 的「交付任务完成率验收」读取本 run 的 `design-doc.md`，对照本次交付代码与已有证据逐项判定，把报告写入 run 根目录 `task-completion.json`，确认落盘。
-7. 完成后先读取 `workflow-state.json` 的 `todoPayloadPath`，调用 `todowrite` 同步最终 TODO 状态，再调用 `stage-complete --stage 6 --result passed`；本阶段通过即整条 run 完成。
+7. 完成后先读取 `workflow-state.json` 的 `todoPayloadPath`，调用 `todo_write` 同步最终 TODO 状态，再调用 `stage-complete --stage 6 --result passed`；本阶段通过即整条 run 完成。
 
 ## 交付评分产物
 

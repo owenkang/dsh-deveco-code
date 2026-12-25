@@ -39,6 +39,43 @@ export declare const DEFAULT_MAX_BYTES: number;
 /** Deadline used when the caller does not set one. */
 export declare const DEFAULT_TIMEOUT_MS: number;
 /**
+ * Default `devecocliPath`: the CLI version synchronized with the bundled
+ * `deveco-cli` skill, fetched on demand through `npx --yes`. A local
+ * `devecocli` command can still be selected through the plugin option.
+ */
+export declare const DEFAULT_DECVOCLI_PATH = "npm:@deveco/deveco-cli@1.3.14-alpha";
+/** Parsed form of the configured `devecocliPath`. */
+export type DevecocliTarget = {
+    readonly kind: 'command';
+    readonly command: string;
+} | {
+    readonly kind: 'npm';
+    readonly spec: string;
+};
+/** Resolved process plus any fixed arguments that must precede the tool arguments. */
+export interface DevecocliInvocation {
+    readonly program: string;
+    readonly prefixArgs: readonly string[];
+}
+/**
+ * Classify the configured `devecocliPath`. Values starting with `npm:` name a
+ * pinned npm package version run through `npx --yes`; every other value is a
+ * command name or absolute path resolved through `ctx.subprocess`.
+ * @param executable - configured `devecocliPath` value.
+ * @returns the parsed target.
+ * @throws when an `npm:` value is not an exact-version package spec.
+ */
+export declare function devecocliTarget(executable: string): DevecocliTarget;
+/**
+ * Resolve the process that runs one `devecocli` invocation. For `npm:` specs
+ * the process is `npx` with `--yes <package>@<version>` before the arguments.
+ * @param ctx - context carrying `ctx.subprocess`.
+ * @param executable - configured `devecocliPath` value.
+ * @param signal - cancellation of the lookup.
+ * @returns the executable path and any prefix arguments.
+ */
+export declare function resolveDevecocliInvocation(ctx: Context, executable: string, signal: AbortSignal): Promise<DevecocliInvocation>;
+/**
  * Locate the `devecocli` executable.
  *
  * A bare name is resolved on `PATH` first, which is how a shell, a version
@@ -47,7 +84,7 @@ export declare const DEFAULT_TIMEOUT_MS: number;
  * per operating system: `~/.local/bin/devecocli`, plus the `.cmd` shim on
  * Windows. A configured absolute path skips both steps.
  * @param ctx - context carrying `ctx.subprocess`.
- * @param executable - configured command name or absolute path.
+ * @param executable - configured `devecocliPath` value: command name, absolute path, or `npm:<name>@<version>`.
  * @param signal - cancellation of the lookup.
  * @returns the resolved absolute executable path.
  * @throws when neither `PATH` nor the per-user installer directory provides the command.

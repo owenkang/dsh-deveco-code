@@ -2,7 +2,7 @@
 
 ## 阶段入口
 
-读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todowrite。同步成功后才执行以下工作。正常完成后 stage-complete --stage 4 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
+读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todo_write。同步成功后才执行以下工作。正常完成后 stage-complete --stage 4 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
 
 按用户 hdsUsagePreference 决定是否加载 hmos-d2a-arkui2hds（references/capabilities/hmos-d2a-arkui2hds/INSTRUCTIONS.md）并完整执行；不使用 HDS 时记录依据。
 

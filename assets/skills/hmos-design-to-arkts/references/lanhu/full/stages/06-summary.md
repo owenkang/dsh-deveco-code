@@ -1,6 +1,6 @@
 # 06 总结
 
-读取 stage-start.todoPayloadPath，把 .todos 原样提交一次 todowrite 后执行。
+读取 stage-start.todoPayloadPath，把 .todos 原样提交一次 todo_write 后执行。
 
 核对阶段 1—5：蓝湖固定设计版本/快照及完整节点、资源交付与真实工程绑定、manual 确认快照和 accepted 记录、能力 completed checkpoint、交互补全、HDS/质量与最终构建、视觉校准启用或明确禁用分支。
 

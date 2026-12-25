@@ -16,7 +16,7 @@ Tid:51029, Name:OS_FFRT_2_13
 #01 pc 000000000005786c /system/lib64/librosen_text.z.so(OHOS::Rosen::TypographyCreate::Create(OHOS::Rosen::TypographyStyle const&, std::__h::shared_ptr<OHOS::Rosen::FontCollection>)+108)(94012bc387c276632cc94a01fa2c9901)
 #02 pc 00000000000548ac /system/lib64/libnative_drawing_ndk.z.so(OH_Drawing_CreateTypographyHandler.cfi+284)(0e089cbec07fafd304de65350cab8ca9)
 #03 pc 0000000000064de8 /system/lib64/libace_ndk.z.so(OH_ArkUI_StyledString_Create+72)(09034f01ea7d526dbbeb194081953e0a)
-#04 pc 00000000004688f0 blink::mt::CreateTextData(blink::LayoutBox*, blink::LayoutUnit) <build-root>/_meituan_msc_renderer/Source/msc/text_measure_harmony.cpp:467:56
+#04 pc 00000000004688f0 blink::mt::CreateTextData(blink::LayoutBox*, blink::LayoutUnit) /Users/<ci>/workspace/workspace/123460277/23066/s/repo/repos/_meituan_msc_renderer/Source/msc/text_measure_harmony.cpp:467:56
 ```
 
 ### 规则

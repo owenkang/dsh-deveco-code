@@ -1,7 +1,14 @@
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it } from 'vitest'
 import SubprocessLocal from '@deepseek-ai/dsh-subprocess-local'
-import { formatDevecocliResult, resolveDevecocli, runDevecocli, type DevecocliResult } from '../src/cli.ts'
+import {
+  DEFAULT_DECVOCLI_PATH,
+  devecocliTarget,
+  formatDevecocliResult,
+  resolveDevecocli,
+  runDevecocli,
+  type DevecocliResult,
+} from '../src/cli.ts'
 
 const contexts: Context[] = []
 
@@ -76,6 +83,27 @@ describe('devecocli resolution', () => {
     const ctx = await subprocessContext()
     await expect(resolveDevecocli(ctx, 'devecocli-not-installed-anywhere', new AbortController().signal))
       .rejects.toThrow(/was not found on PATH|is not an executable file/u)
+  })
+})
+
+describe('devecocliPath targets', () => {
+  it('treats a plain command or absolute path as a local executable', () => {
+    expect(devecocliTarget('devecocli')).toEqual({ kind: 'command', command: 'devecocli' })
+    expect(devecocliTarget('/opt/tools/devecocli')).toEqual({ kind: 'command', command: '/opt/tools/devecocli' })
+  })
+
+  it('defaults to the pinned 1.3.14-alpha npm spec', () => {
+    expect(DEFAULT_DECVOCLI_PATH).toBe('npm:@deveco/deveco-cli@1.3.14-alpha')
+    expect(devecocliTarget(DEFAULT_DECVOCLI_PATH)).toEqual({
+      kind: 'npm',
+      spec: '@deveco/deveco-cli@1.3.14-alpha',
+    })
+  })
+
+  it('rejects npm specs without an exact version or with shell syntax', () => {
+    expect(() => devecocliTarget('npm:@deveco/deveco-cli')).toThrow(/pin an exact version/u)
+    expect(() => devecocliTarget('npm:@deveco/deveco-cli@1.3.14-alpha; rm -rf /')).toThrow(/pin an exact version/u)
+    expect(() => devecocliTarget('npm:@deveco/deveco-cli@^1.3.0')).toThrow(/pin an exact version/u)
   })
 })
 

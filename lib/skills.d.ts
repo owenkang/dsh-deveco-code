@@ -1,16 +1,19 @@
 /**
- * Built-in HarmonyOS skill provider.
+ * HarmonyOS skill provider.
  *
- * Ports DevEco Code's `resources/skills` directory into this harness: every skill
- * folder under the assets root is discovered at mount time and published through
- * `ctx.skills` with its original description and body, so the model-facing catalog
- * and loaded instructions match the upstream agent.
+ * Ports DevEco Code's `resources/skills` directory into this harness: every bundled
+ * skill folder under the assets root is published through `ctx.skills` with its
+ * original description and body, and project skills committed to
+ * `.deveco/skill(s)/**\/SKILL.md` are discovered on each directory lookup, so the
+ * model-facing catalog and loaded instructions match the upstream agent.
  * @module dsh-deveco-code/skills
  */
 import type { Context } from '@deepseek-ai/cordis';
 import { type SkillCandidate } from '@deepseek-ai/dsh-skill';
 /** Provider name this package registers on the skill registry. */
 export declare const PROVIDER_NAME = "dsh-deveco-code";
+/** Project skills outrank bundled skills so a repository can replace one by name. */
+export declare const PROJECT_SKILL_RANK = 100;
 interface ParsedSkill {
     readonly name: string;
     readonly description: string;
@@ -30,7 +33,17 @@ export declare function parseSkillDocument(raw: string, path: string): ParsedSki
  */
 export declare function discoverSkills(assetRoot: string): SkillCandidate[];
 /**
- * Register the bundled HarmonyOS skills on the skill registry.
+ * Discover project skills from `.deveco/skill` and `.deveco/skills` directories
+ * between `cwd` and its Git worktree root. Malformed, unreadable, or
+ * non-kebab-case project skills are skipped so one bad manifest cannot hide the
+ * rest of the catalog. Symbolic links are not followed.
+ * @param cwd - working directory of the current lookup.
+ * @param signal - optional cancellation.
+ * @returns candidates carrying their manifest paths as locators.
+ */
+export declare function discoverProjectSkills(cwd: string, signal?: AbortSignal): Promise<SkillCandidate[]>;
+/**
+ * Register the bundled HarmonyOS skills and project `.deveco` skills on the skill registry.
  * @param ctx - context carrying `ctx.skills`.
  * @param assetRoot - absolute path to the `assets/skills` directory.
  */

@@ -1,16 +1,17 @@
 /**
- * Built-in HarmonyOS skill provider.
+ * HarmonyOS skill provider.
  *
- * Ports DevEco Code's `resources/skills` directory into this harness: every skill
- * folder under the assets root is discovered at mount time and published through
- * `ctx.skills` with its original description and body, so the model-facing catalog
- * and loaded instructions match the upstream agent.
+ * Ports DevEco Code's `resources/skills` directory into this harness: every bundled
+ * skill folder under the assets root is published through `ctx.skills` with its
+ * original description and body, and project skills committed to
+ * `.deveco/skill(s)/**\/SKILL.md` are discovered on each directory lookup, so the
+ * model-facing catalog and loaded instructions match the upstream agent.
  * @module dsh-deveco-code/skills
  */
 
-import { readFileSync, readdirSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFile, readdir } from 'node:fs/promises'
+import { dirname, join, resolve, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   BUNDLED_SKILL_RANK,
@@ -23,6 +24,17 @@ import { load as parseYaml } from 'js-yaml'
 
 /** Provider name this package registers on the skill registry. */
 export const PROVIDER_NAME = 'dsh-deveco-code'
+
+/** Project skills outrank bundled skills so a repository can replace one by name. */
+export const PROJECT_SKILL_RANK = 100
+
+/** Skill roots DevEco Code scans below each `.deveco` directory. */
+const PROJECT_SKILL_DIRS = ['skill', 'skills'] as const
+
+const MAX_PROJECT_SKILL_DEPTH = 8
+
+/** Same name rule the skill registry enforces, applied before publishing a project skill. */
+const SKILL_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 interface ParsedSkill {
   readonly name: string
@@ -77,18 +89,126 @@ export function discoverSkills(assetRoot: string): SkillCandidate[] {
 }
 
 /**
- * Register the bundled HarmonyOS skills on the skill registry.
+ * Nearest directory at or above `start` that holds a `.git` entry. Without a
+ * checkout, project discovery stays inside `start` instead of walking up to
+ * unrelated user directories.
+ * @param start - absolute working directory.
+ * @returns the worktree root, or `start` when no checkout encloses it.
+ */
+function gitWorktreeRoot(start: string): string {
+  let current = start
+  while (true) {
+    if (existsSync(join(current, '.git'))) return current
+    const parent = dirname(current)
+    if (parent === current) return start
+    current = parent
+  }
+}
+
+/**
+ * Candidate skill root directories for one project lookup, nearest first.
+ * @param cwd - absolute working directory.
+ * @returns every `.deveco/skill` and `.deveco/skills` directory up to the worktree root.
+ */
+function projectSkillRoots(cwd: string): string[] {
+  const start = resolve(cwd)
+  const stop = gitWorktreeRoot(start)
+  const roots: string[] = []
+  let current = start
+  while (true) {
+    for (const name of PROJECT_SKILL_DIRS) roots.push(join(current, '.deveco', name))
+    if (current === stop) return roots
+    const parent = dirname(current)
+    if (parent === current) return roots
+    current = parent
+  }
+}
+
+/**
+ * Recursively collect `SKILL.md` manifests below one candidate root.
+ * @param directory - candidate skill root.
+ * @param signal - cancellation for discovery.
+ * @param depth - current recursion depth.
+ * @returns manifest paths in deterministic name order.
+ */
+async function findProjectSkillFiles(directory: string, signal: AbortSignal | undefined, depth: number): Promise<string[]> {
+  if (depth > MAX_PROJECT_SKILL_DEPTH) return []
+  signal?.throwIfAborted()
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch {
+    signal?.throwIfAborted()
+    return []
+  }
+  entries.sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)
+  const files: string[] = []
+  for (const entry of entries) {
+    signal?.throwIfAborted()
+    const absolute = join(directory, entry.name)
+    if (entry.isDirectory()) {
+      files.push(...await findProjectSkillFiles(absolute, signal, depth + 1))
+    } else if (entry.isFile() && entry.name === 'SKILL.md') {
+      files.push(absolute)
+    }
+  }
+  return files
+}
+
+/**
+ * Discover project skills from `.deveco/skill` and `.deveco/skills` directories
+ * between `cwd` and its Git worktree root. Malformed, unreadable, or
+ * non-kebab-case project skills are skipped so one bad manifest cannot hide the
+ * rest of the catalog. Symbolic links are not followed.
+ * @param cwd - working directory of the current lookup.
+ * @param signal - optional cancellation.
+ * @returns candidates carrying their manifest paths as locators.
+ */
+export async function discoverProjectSkills(cwd: string, signal?: AbortSignal): Promise<SkillCandidate[]> {
+  const candidates: SkillCandidate[] = []
+  for (const root of projectSkillRoots(cwd)) {
+    signal?.throwIfAborted()
+    for (const path of await findProjectSkillFiles(root, signal, 0)) {
+      signal?.throwIfAborted()
+      try {
+        const raw = await readFile(path, 'utf8')
+        const parsed = parseSkillDocument(raw, path)
+        if (!SKILL_NAME_PATTERN.test(parsed.name)) continue
+        const directory = dirname(path)
+        candidates.push({
+          name: parsed.name,
+          description: parsed.description,
+          invocation: { modelInvocable: true, userInvocable: true },
+          provider: PROVIDER_NAME,
+          source: 'project-dsh',
+          rank: PROJECT_SKILL_RANK,
+          resourceBase: { kind: 'directory', path: directory.split(sep).join('/') },
+          locator: path,
+        })
+      } catch (error) {
+        if (signal?.aborted) throw error
+        // A malformed or unreadable project skill is skipped; the rest stay usable.
+      }
+    }
+  }
+  return candidates
+}
+
+/**
+ * Register the bundled HarmonyOS skills and project `.deveco` skills on the skill registry.
  * @param ctx - context carrying `ctx.skills`.
  * @param assetRoot - absolute path to the `assets/skills` directory.
  */
 export function registerSkills(ctx: Context, assetRoot: string): void {
   const candidates = discoverSkills(assetRoot)
-  const locators = new Map(candidates.map(candidate => [candidate.name, candidate.locator]))
   const provider: SkillProvider = {
     name: PROVIDER_NAME,
-    list: (_options: SkillLookupOptions) => Promise.resolve(candidates),
+    list: async (options: SkillLookupOptions) => {
+      const project = await discoverProjectSkills(options.cwd ?? process.cwd(), options.signal)
+      return [...candidates, ...project]
+    },
     async get(candidate: SkillCandidate, options: SkillLookupOptions): Promise<SkillDefinition | undefined> {
-      const locator = locators.get(candidate.name)
+      const locator = candidate.locator
       if (typeof locator !== 'string') return undefined
       const raw = await readFile(locator, { encoding: 'utf8', signal: options.signal })
       const { rank: _rank, locator: _locator, ...summary } = candidate

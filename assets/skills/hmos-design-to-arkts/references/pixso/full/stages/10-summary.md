@@ -14,10 +14,10 @@
 在本阶段执行任何工作前：
 
 1. 读取成功的 `stage-start` 调用返回的 `todoPayloadPath`。
-2. 原样调用一次 `todowrite`，传入 `todo-payload.json.todos`，不得修改。
+2. 原样调用一次 `todo_write`，传入 `todo-payload.json.todos`，不得修改。
 3. 不得翻译、摘要、重建、追加、删除或重排 Todo 项。
 4. 不得运行 `status` 来准备本次同步；`stage-start` 已经刷新过 payload。
-5. 只有 `todowrite` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
+5. 只有 `todo_write` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
 
 必须始终执行本次同步。不要试图判断 UI 是否已经包含相同的 Todo 列表。在阶段入口完整重放一次列表是有意为之且幂等的。
 
@@ -119,6 +119,6 @@ Gate 由 Controller 自动生成。不得自行创建、修改或覆盖 stage ga
 
 1. 要求 `nextRequiredAction` 等于 `sync_final_todo_then_finish`。
 2. 读取返回的 `todoPayloadPath`。
-3. 原样调用一次 `todowrite`，传入 `.todos`，不得修改。
+3. 原样调用一次 `todo_write`，传入 `.todos`，不得修改。
 4. 校验每个提交的 Todo 项状态均为 `completed`。
-5. 只有 `todowrite` 成功后，才可以发送最终完成回复。
+5. 只有 `todo_write` 成功后，才可以发送最终完成回复。

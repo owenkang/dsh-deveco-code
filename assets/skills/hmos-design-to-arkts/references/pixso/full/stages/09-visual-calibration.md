@@ -14,10 +14,10 @@
 在本阶段执行任何工作前：
 
 1. 读取成功的 `stage-start` 调用返回的 `todoPayloadPath`。
-2. 原样调用一次 `todowrite`，传入 `todo-payload.json.todos`，不得修改。
+2. 原样调用一次 `todo_write`，传入 `todo-payload.json.todos`，不得修改。
 3. 不得翻译、摘要、重建、追加、删除或重排 Todo 项。
 4. 不得运行 `status` 来准备本次同步；`stage-start` 已经刷新过 payload。
-5. 只有 `todowrite` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
+5. 只有 `todo_write` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
 
 必须始终执行本次同步。不要试图判断 UI 是否已经包含相同的 Todo 列表。在阶段入口完整重放一次列表是有意为之且幂等的。
 
@@ -196,7 +196,7 @@ Gate 由 Controller 自动生成。不得自行创建、修改或覆盖 stage ga
 ## 禁止事项
 
 - 不得降级为直接图片对比、人工目测或自然语言评分。
-- 不得在本阶段使用 `verify_ui` 工具替代评分工作流。
+- 不得在本阶段用其它 UI 检查手段替代评分工作流。
 - 不得只使用 `compare_images`，或只执行 `hmos-d2a-ui-reconstruction-score`，而不完整执行 `hmos-d2a-arkui-scoring-workflow`。
 - 不得在评分采样期间修改页面代码。
 - 不得复用上一轮的截图、`score.json` 或 `metrics.json` 伪造新轮次。

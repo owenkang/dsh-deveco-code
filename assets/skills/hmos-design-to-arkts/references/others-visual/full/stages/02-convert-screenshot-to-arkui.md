@@ -14,7 +14,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-首次进入本阶段时，读取 `stage-start.todoPayloadPath`，把 `.todos` 原样调用一次 `todowrite`，成功后才能执行。用户确认后 Controller 返回 `resume_confirmed_stage`；这是同一阶段的中段续跑，禁止再次 `stage-start`、再次同步 Todo 或重新生成已确认的分析产物。
+首次进入本阶段时，读取 `stage-start.todoPayloadPath`，把 `.todos` 原样调用一次 `todo_write`，成功后才能执行。用户确认后 Controller 返回 `resume_confirmed_stage`；这是同一阶段的中段续跑，禁止再次 `stage-start`、再次同步 Todo 或重新生成已确认的分析产物。
 
 ## 目标
 
@@ -89,7 +89,7 @@
 workflow.mjs --mode confirm --run-dir <designToArktsRunDir> --stage 2 --decision request
 ```
 
-10. 主 Agent 展示合并识别证据与视觉规格后的最终组件树并等待用户；不要求用户确认模型原始清单。不得把确认放进子 Agent，不得发起泛化"是否继续"。用户确认时调用 `confirm --decision accepted`；Controller 只有在阶段 2 确认快照内的全部待确认文件（以 Controller 快照为准，当前六个：`stage1/component-vision-analysis.json`、`stage1/visual-probe.json`、`stage1/visual-spec.json`、`stage2/component-analysis.md`、`component-tree.md`、`design-doc.md`）与 snapshot 完全一致时才接受。返回 `resume_confirmed_stage` 后直接继续本文件余下步骤，不得 `stage-start` 或再次调用 `todowrite`。
+10. 主 Agent 展示合并识别证据与视觉规格后的最终组件树并等待用户；不要求用户确认模型原始清单。不得把确认放进子 Agent，不得发起泛化"是否继续"。用户确认时调用 `confirm --decision accepted`；Controller 只有在阶段 2 确认快照内的全部待确认文件（以 Controller 快照为准，当前六个：`stage1/component-vision-analysis.json`、`stage1/visual-probe.json`、`stage1/visual-spec.json`、`stage2/component-analysis.md`、`component-tree.md`、`design-doc.md`）与 snapshot 完全一致时才接受。返回 `resume_confirmed_stage` 后直接继续本文件余下步骤，不得 `stage-start` 或再次调用 `todo_write`。
 11. 用户要求修订时调用 `confirm --decision revision-requested`；Controller 清除阶段 2 snapshot，再按返回的 `stage_start` 重进阶段，只修订已有 `component-analysis.md`、`component-tree.md` 与 `design-doc.md`，不得重跑工程理解与组件实践、不得重新生成阶段 1 产物。识别结果与 `stage1/visual-spec.json` 都是阶段 1 的只读输入：确认要求改视觉取值时，必须把差异记录到 `component-analysis.md` 的 `uncertainties` 并在设计文档中标注待定，本阶段不得改写它，也不得手写识别结果。修订完成后必须重新 `request` 并生成新 snapshot。
 12. 确认后将 phase 设为 `implementing`。读取确认记录、`design-doc.md`、`component-tree.md` 和 `stage2/selected-practices.json`，只实现从静态设计可确定的响应式布局与基础组件状态：为每个目标页面生成不会覆盖历史产物的独立、可导出 `@Component` 页面（`export struct XxxPage`），写入 `entry/src/main/ets/pages/`，页面不得声明 `@Entry`。保留 `Index.ets` 唯一启动 `@Entry`，按项目现有模式（Navigation/NavDestination、集中路由表或等价页面注册结构）将新页面追加注册到工程；禁止把完整页面代码复制进 Index、删除 Index、把 `loadContent` 指向目标页面、新增竞争性 `@Entry` 或修改 `EntryAbility` 绕过 Index。使用 `Navigation + NavPathStack` 时，空路由栈下 `Index` 内容区域仍须同步显示有效首页，禁止依赖 `constructor`/`aboutToAppear`/`onAppear` 中的首次路由推入来显示默认页。布局用 Column、Row、Flex、Grid、List、Scroll、Tabs、Navigation/NavDestination 等容器表达层次、间距与安全区约束，不得把整页 absolute 坐标机械翻译为 `.position()`；图片、SVG、图标统一转为项目资源引用（如 `$r('app.media.xxx')`），用户可见字符串与主要颜色按项目规范提取或复用资源文件，不得保留假状态栏、假 Home Indicator 或占位资源；实现过程中不得重设已确认的组件树或核心契约（视觉取值以 `stage1/visual-spec.json` 为准）。
 13. phase 设为 `validating`，执行初次构建：失败时正向定位、局部修复后重跑。缺少 `devecocli` 等构建工具时按权限边界报告/请求授权，不得静默全局安装；不得通过删除真实 UI、替换占位块或降级组件来通过构建。写入 `stage2/initial-build-report.json`、`stage2/implementation-report.md`、`stage2/image-assets-manifest.json`、`stage2/integration-report.md`、`stage2/generated-ui-manifest.json` 和 `stage2/component-confirmation.json`，把 `<designToArktsRunDir>/capability-invocation-ledger.json` 中同一 invocation 的 `hmos-d2a-solution-design` 更新为 completed，最后把 phase 设为 `completed`。

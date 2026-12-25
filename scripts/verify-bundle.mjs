@@ -34,7 +34,20 @@ const known = new Set([
 const problems = []
 const seenIds = new Set()
 const presets = []
-const promptFiles = { rules: 'prompts/rules/common.txt', full: 'prompts/build.txt', none: undefined }
+/** Files each preset prompt mode requires; retired upstream modes inject only the ruleset. */
+const promptFiles = {
+  rules: 'prompts/rules/common.txt',
+  full: 'prompts/build.txt',
+  debug: 'prompts/debug.txt',
+  ask: 'prompts/ask.txt',
+  dfx: 'prompts/dfx.txt',
+  none: undefined,
+  plan: undefined,
+  explore: undefined,
+  goal: undefined,
+  'spec-implementation': undefined,
+  'spec-verify': undefined,
+}
 
 /** Walk one plugin row tree, collecting ids and row names. */
 function visitRow(row, presetId, location) {
@@ -81,7 +94,11 @@ for (const entry of document) {
 }
 
 for (const preset of presets) {
-  const relative = promptFiles[preset.mode] ?? `prompts/${preset.mode}.txt`
+  if (!Object.hasOwn(promptFiles, preset.mode)) {
+    problems.push(`${preset.id}: unknown prompt mode ${preset.mode}`)
+    continue
+  }
+  const relative = promptFiles[preset.mode]
   if (relative === undefined) continue
   if (!existsSync(join(root, 'assets', relative))) {
     problems.push(`${preset.id}: prompt mode ${preset.mode} needs assets/${relative}`)

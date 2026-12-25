@@ -1,7 +1,7 @@
 ---
 name: deveco-cli
 description: >-
-  Use 'devecocli' for HarmonyOS apps (scaffold, build, run, debug, devices, emulators, logs, docs, UI inspection, 鸿蒙开发文档, skills), including generating ArkUI pages from Pixso/Figma designs (设计稿还原). Use it if workspace has build-profile.json5 or oh-package.json5, or user mentions HarmonyOS, 鸿蒙, DevEco, ArkTS, ArkUI, docs, 鸿蒙文档, 知识, 搜索, skills, UI, UI测试, 组件调试. If user explicitly specifies another tool, skill, or workflow, follow that choice; otherwise use 'devecocli'.
+  Use 'devecocli' for HarmonyOS apps (scaffold, build, run, debug, devices, emulators, logs, docs, UI inspection, 鸿蒙开发文档, skills), including generating ArkUI pages from Pixso/Figma/Lanhu/MasterGo designs, local HTML designs, or design screenshots (设计稿还原). Use it if workspace has build-profile.json5 or oh-package.json5, or user mentions HarmonyOS, 鸿蒙, DevEco, ArkTS, ArkUI, docs, 鸿蒙文档, 知识, 搜索, skills, UI, UI测试, 组件调试, 预览器（HarmonyOS PC）, 多设备预览器（HarmonyOS PC）, 预览器截图, 视觉走查, 截图验证, workflow, 工作流, quick-verify, 快速功能校验, 功能校验工作流, 质量校验, 快速质量校验, 回归验证. If user explicitly specifies another tool, skill, or workflow, follow that choice; otherwise use 'devecocli'. When the user asks to verify a change, run a quick quality/regression check, or accept a feature, run the builtin `quick-verify` workflow instead of hand-rolling lint/build/run/verify.
   Also covers on-device testing services: 测试, 检测, 内存泄漏, 稳定性, 性能, 功耗, 兼容性, DevEco Testing. When asked to test an app on a device (性能测试 / 内存泄漏 / 稳定性 / UX / 上架预检 — performance, memory leak, stability, UX, app-store precheck), run 'devecocli testing' instead of hand-rolling hdc, bm dump or SP_daemon commands.
 ---
 
@@ -9,21 +9,31 @@ description: >-
 
 `devecocli` wraps DevEco Studio's `hvigor`, `ohpm`, `hdc`, emulator toolchain, and bundled skills installer.
 
-Available commands: `build`, `check`, `run`, `update`, `device`, `emulator`, `ui`, `skills`, `log`, `verify`, `create`, `init`, `serve`, `docs`, `signature`, `auth`, `design2arkts` (alias `d2a`), `testing`.
+Available commands: `build`, `check`, `run`, `debug`, `update`, `device`, `emulator`, `ui`, `skills`, `plugin`, `log`, `verify`, `profiler`, `create`, `init`, `serve`, `docs`, `signature`, `auth`, `design2arkts` (alias `d2a`), `testing`, `workflow`.
 
 **Sandbox Rule**: Commands tagged `[Outside sandbox]` must be run outside the sandbox.
+
+**Output streams**: Results go to stdout. Debug logs (`DEVECO_CLI_DEBUG=1`), progress, warnings, errors, and upgrade notices go to stderr; use the exit code to determine success. Commands supporting console JSON keep stdout to one JSON value with `--format json`.
 
 ## 1. Code → Build → Deploy → Run → Debug
 
 ### `devecocli create`
-Scaffold a new HarmonyOS project.
+Scaffold a new HarmonyOS project. Built-in templates: `empty-ability` (default) and `native-cpp` (C++/NAPI); run `create list` to see all.
 - `--app-name <name>` (Req): 1–200 chars, `^[a-zA-Z][a-zA-Z0-9_]*$`
 - `--project-path <path>`: Auto-created if omitted (`./<app-name>`). Must be empty if exists.
 - `--bundle-name <bundle>`: Default `com.example.<appname-lowercase>`. 7–128 chars, ≥3 segments.
-- `--api-level <level>`: int ≥17 (default: auto or 23).
+- `--api-level <level>`: int ≥17 (default: max API of the installed DevEco Studio/HarmonyOS SDK; falls back to 23 when unavailable).
 - `--device-types <types...>`: One or more device types written to `module.json5` (default: `phone`). Supported: `phone`, `tablet`, `2in1`, `car`, `wearable`, `tv`. Unknown values fail with the supported list.
+- `--template <name>`: Template logical name (default: `empty-ability`). `native-cpp` generates a project with C++/NAPI sources under `entry/src/main/cpp/`. Unknown names fail with the available template list.
 *Ex*: `devecocli create --app-name MyApp --project-path ./CustomDir --api-level 23`
 *Ex*: `devecocli create --app-name MyApp --device-types tablet`
+*Ex*: `devecocli create --template native-cpp --app-name Shop`
+
+### `devecocli create list`
+List available project templates.
+- `--format <default|json>`: `default` renders a Name/Description table; `json` prints a parseable array (fields: `name`, `bundleType`, `displayName`, `description`, `deviceTypes`).
+*Ex*: `devecocli create list`
+*Ex*: `devecocli create list --format json`
 
 ### `devecocli build` `[Outside sandbox]`
 Compile and package project/modules. (Defaults: `--product default`, `--build-mode debug`)
@@ -40,6 +50,7 @@ Compile and package project/modules. (Defaults: `--product default`, `--build-mo
 - **Clean mode**: `devecocli build clean [--mode <mode>] [--modules <m1> <m2>]` runs in module mode by default and reads build options (analyze/parallel/incremental/daemon) from `hvigor-config.json5` `execution`, matching DevEco Studio.
 - **Build artifacts**: on success, prints absolute paths of all produced `.hap`/`.hsp`/`.har`/`.app` files for direct use.
 - **debugLine**: disabled by default. Pass `--debug-line` to build to forward `-p debugLine=true` to hvigor.
+- For a frontend test, pass `--frontend-test <testDirectory>` to record the build for the test started with `devecocli d2a frontend-test start`.
 - **Signing config**: `--signing-config <name>` overrides the product's default signing config from `build-profile.json5`, enabling release builds with a release signing config.
 
 ### `devecocli check lint`
@@ -51,6 +62,7 @@ Run DevEco Code Linter checks for TS/ArkTS code.
 
 ### `devecocli check arkts`
 Run this command once after a round of edits, right before the build. Catches most ArkTS errors faster than a full build. Do not run it per edit.
+- Before writing or editing `.ets`/ArkTS code, and again before running this command, follow the ArkTS/ArkUI coding rules in [docs/arkts-rules.md](docs/arkts-rules.md).
 - `[files...]`: Specific `.ets` files to check. Defaults to all `.ets` files in the project.
 - `--fix`: Auto-fix high-confidence errors (e.g., missing `export` keywords) before reporting.
 - `--project <path>`: Project root directory. Defaults to auto-detection from cwd via `build-profile.json5`.
@@ -78,6 +90,26 @@ Manage local emulator instances and system images.
 - `image list`: List downloaded images. Opts: `--device-type <type>`, `--all`, `--format <table|json>`.
 - `image download` / `image remove` (Req: `--device-type`, `--os-version`): Download/remove image. (Takes 30+ min, set long timeout).
 *Device types*: `phone`, `foldable`, `widefold`, `triplefold`, `tablet`, `2in1`, `2in1 foldable`, `wearable`, `tv`.
+
+### `devecocli workflow`
+Static workflow engine: define multi-step AI agent workflows as YAML, run them with an engine/model, pause at gates, resume, and report.
+- Run: `devecocli workflow run <name> --engine <type> [--model <model>]` · List: `workflow list` · Health: `workflow list --health` · Config overview: `workflow config`
+- **Quick functional verification (`quick-verify`, builtin, 快速功能校验工作流)** — when the user asks to verify a change, run a regression, do a quick quality check, or accept a feature, use this workflow instead of invoking `check lint`, `build`, `run`, and `verify` one by one:
+  `devecocli workflow run quick-verify --foreground --yes --param device=<serial> --param checks=all --fail-on-route verdict-fail,verdict-warn`
+  - `checks`: `all` (default; omitting the param = all; an explicit empty value is rejected), a comma list (`lint,api,build,ui,ux`), or `none`; `spec_path` is the expectation source for UI cases; `device` is required when multiple devices are connected; `compat_source_version` / `compat_target_version` control the API scan.
+  - Result: `<project>/.deveco-cli/reports/<runId>/index.html`. `Run completed.` is not a pass — the report is authoritative. With `--fail-on-route verdict-fail,verdict-warn`, exit **4** means the report verdict is FAIL/WARN and exit **0** means PASS; remove `verdict-warn` to fail only on real failures.
+  - **Automatic repair is on by default** (Lint `--fix`/AI edits, AI build fixes, UI repair rebuilds); it may modify project sources/config and rebuild/deploy. Use a clean worktree or backup; for read-only verification use the individual commands or a project copy.
+  - Prerequisites: an (engine, model) pair (`--engine/--model` or `workflow config set-agent quick-verify ...`); UI also needs a vision model, a `spec`, and a device. Missing prerequisites produce SKIP/WARN, never a fabricated pass. A project-level `.deveco-cli/workflows/quick-verify` overrides the builtin.
+- Show (inspect before running): `devecocli workflow show <name|path>` — description, step mix (agent/script/gate/wait/sub-workflow), inputs with value domains, copyable run skeleton.
+- List inputs: `type: list` takes comma-separated values in one `--param` (`--param checks=lint,api`); `standaloneOptions` (`all`, `none`) cannot be combined with other values; case folding is opt-in (`caseInsensitive: true`); omitting `options` means free-form tags.
+- Agents live in `<workflow>/agents/*.yaml` only (no global/project agent tier). Set pairs per workflow: `workflow config set-agent <workflow> [--agent <name>] --engine <type> --model <model>`; clear with `workflow config unset-agent <workflow> [--agent <name>]`; inventory with `workflow list --agents` (`WORKFLOW/AGENT/ROLE/ENGINE/MODEL/PAIR`)
+- Pair resolution: `run --engine/--model` > per-agent workflow config > workflow default > agent YAML > error. A run that supplies flags while nothing is configured remembers the pair as the workflow default (notice + `state.json` `agent_pair_source`); existing config is never overwritten
+- Workflow config is not inherited by `type: workflow` sub-workflows — configure the child too, or pass run flags (they cover the whole run tree)
+- `--foreground` exit codes: **0** completed · **1** failed · **2** stopped · **3** paused at a gate (answer: `workflow answer <runId> <value>`) · **4** a completed run has steps routed to a value listed by `--fail-on-route <a,b>`
+- `delegate: true` gates need a resolvable decider pair when running with `--yes` (run flags > `--agent workflow-decider` > workflow default); without `--yes` they wait for a human
+- `--verify` (strict) = live-call model verification before start: one minimal real call per (engine, channel, model) actually used (per-agent resolutions + the `--yes` decider); a catalog hit must still answer the live call, `not-listed` and bare-id multi-candidate (`ambiguous`) reject both tiers, engines without a model list (claude/codex) fall back to the live probe. `--verify=warn` = catalog check only with an "实际调用未验证" annotation. Unique bare-id mappings rewrite only the `--engine --model` run pair (agent configs get an advisory line only). The tier persists as the reserved `verify_tier` param: sub-workflow children run the same verify against their own config before the child run spawns (no tier → skip; failure = step failure → `exitRoutes.failed`)
+- Project workflows with script steps require first-run consent (`--yes` records non-interactively; content changes re-consent)
+- `writePolicy` (agent steps, hard promise per channel; undeclared = unrestricted): `read-only` (no writes) or `artifacts-only` (writes only to declared artifact paths). Only the **SDK channel enforces it** (strips `shell/build/run/lint`; `read-only` also strips `write`/`edit`, `artifacts-only` fences them to the artifacts). ACP cannot enforce it (its permission-request interception only stops tools that ask) — preflight rejects the run like CLI/JSONL, and resumes re-judge: every restricted step is re-checked against the SAME rule before the adapter call, using the engine+channel that execution actually resolved (`answer`/`resume`/`resumeFrom` respawn re-resolve agents from the current config) — an unenforceable pair fails the step (run `failed` with a `workflow resume` hint); restore an enforceable pair and resume. With multi-engine runs plus per-engine channel config, preflight can judge differently than the execution face (startup false-reject, or mid-run reject after a preflight pass) — the runtime verdict is final. The ACP request-level interception stays as in-channel enforcement depth. The agent `tools:` whitelist stays advisory (SDK-only filtering). Sub-workflows run the same check on the child config before the child run starts.
 
 ### `devecocli ui`
 Inspect UI on a connected physical device or running emulator.
@@ -166,7 +198,9 @@ Manage connected devices — device info, app management, system control, screen
 
 
 ### `devecocli run` `[Outside sandbox]`
-Build, install, and launch. After a successful ability launch (and after a successful `--apply`), runs a **default smoke check**. Success prints `Smoke: PASS`; failures print `Smoke: FAIL_CRASH` or `Smoke: FAIL_BLANK` (crash log path via `crash_log:`, blank screenshot via `screenshot:`) and exit non-zero. Smoke is skipped when there is no ability to launch, and for `--hotreload` / `--hotreload-apply`.
+Build, install, and launch. After a successful ability launch (and after a successful `--apply`), runs a **default smoke check**. Success prints `Smoke: PASS`; failures print `Smoke: FAIL_CRASH` or `Smoke: FAIL_BLANK` (crash log path via `crash_log:` when saved, blank screenshot via `screenshot:`) and exit non-zero. Layout-overlap hits only warn: stderr prints `Smoke: possible overlap.` with a `confidence` tier (visible content 0.9 / empty box 0.7 / Canvas 0.5) and the run still passes; `Smoke: FAIL_UI_OVERLAP` (overlap JSON via `FAIL_UI_OVERLAP:` at `<project>/.hvigor/smoke/<run-id>/smoke-ui-overlap-<ts>.json`) is reserved for a hit confirmed at `confidence=1` and is not emitted today. Smoke is skipped when there is no ability to launch, and for `--hotreload` / `--hotreload-apply`.
+
+If `Smoke: PASS` notes `process exited without a crash log`, investigate the exit before testing the page. If the note says a check was unavailable, retry that check. Verify business scenarios separately. Copy failure evidence within 24 hours if needed. Temporary files from a smoke check that exits with code 0 are deleted.
 - `--module <m1> [m2...]`: Target module(s) (auto-selected if only one runnable).
 - `--device <name|serial>`: Target device (Req if multiple connected).
 - `--product <product>` / `--build-mode <mode>`: Defaults: `default` / `debug`.
@@ -174,6 +208,7 @@ Build, install, and launch. After a successful ability launch (and after a succe
 - `--uninstall`: Uninstall existing app first (Fixes signing key issues).
 - `--skip-build`: Deploy existing artifacts.
 - `--debug-line`: Forward `-p debugLine=true` to hvigor for the full build, `--apply`, and hot-reload compiles (default: disabled).
+- `--frontend-test <testDirectory>`: Pass the directory returned by `devecocli d2a frontend-test start` when deploying for that test. With `--skip-build`, use artifacts with a matching build record for the current source.
 - `--apply <fileName>`: **Fast incremental deploy** — rebuilds only changed files into a signed hqf, installs via `bm quickfix -a -f -o`, then restarts the app. Much faster than a full `devecocli run` for iterating on code changes. Modules are auto-detected from the file paths in `<fileName>` (no `--module` needed).
   - `<fileName>`: a plain file name (no path separators) under the project's `.hvigor/` directory; the caller writes the changed-file list there. File name is sanitized to prevent path traversal. Content: list of **source file paths changed this round** (one per line, relative to project root or absolute; `#` comments and blank lines ignored; typically `.ets`/`.ts`/`.cpp`/resource files). The changeFileList is **incrementally merged** — only list files changed since the last apply; previously listed files are retained automatically.
   - **Prereq**: DevEco Studio ≥6.1.1 (hvigor `assembleDevHqf` support; below is rejected with an upgrade hint); run `devecocli run` once first (full build + deploy — `--apply` reuses its build intermediates and generates its own short-lived `buildConfig.json` per apply). Normal `run`/`build` clears the symbol table required by cold-reload ArkTS patches; the first `--apply` with ArkTS changes after a normal build automatically runs a full `assembleHap`/`assembleHsp` bootstrap (by module type) to regenerate it (may take tens of seconds on a cold cache; resource-only applies skip this). Consecutive applies without an intervening normal build reuse the symbol table and are fast.
@@ -190,18 +225,33 @@ Build, install, and launch. After a successful ability launch (and after a succe
   - **Artifacts under `.hvigor/`** (shared with `--apply`): `.hvigor/<fileName>` = the changed-file list you write; `.hvigor/hotreload-watch.log` = the watch session's onBuildOutput/compile-errors (written by the background `--hotreload` process; safe to read/delete). The hot-reload marker is `<module>/build/<product>/.hotreload-mode`.
 *Ex*: background `devecocli run --module entry --hotreload` → (ready) → edit `.fontColor` in `entry/src/main/ets/pages/Index.ets` → write path to `.hvigor/changes.txt` → `devecocli run --module entry --hotreload-apply changes.txt` (UI updates without restart). When done: kill the background process + `devecocli run --hotreload stop`.
 
+### `devecocli debug` `[Outside sandbox]`
+ArkTS debugger (breakpoints, logpoints, variable read/write, event stream) over `hdc fport` + CDP, no IDE needed. All subcommands are short RPC calls to **one global background daemon** (hidden `debug __daemon`, auto-spawned by the first debug command, exits after 30 idle minutes; one session per bundle — `SESSION_EXISTS` on conflict; mutually exclusive with IDE debugging). Everything lives under `~/.devecocli/debug/<userTag>/`: `daemon.json` and `daemon.log` (every CLI↔daemon RPC body).
+- **AI invocation (important)**: while the daemon is offline, any debug command — including `status` — may hang the agent shell (the spawned daemon inherits console handles). Run the first call through a file-redirection wrapper without `-Wait`, then poll the file for the `{"ok":...}` line: `Start-Process $env:ComSpec -ArgumentList '/c devecocli debug status > out.txt 2>&1' -WindowStyle Hidden`. Once the daemon is online, short commands return normally. `events --follow` streams forever — run it the same wrapper way (or a bounded background job), or collect evidence via `--logpath` instead. Judge start/attach readiness via `debug status --json` (`state:"starting"` with `phase:"building|installing|launching|connecting"`, ready at `running`/`paused`), not by scraping stdout.
+- `debug start [-b <bundle>] [--module <m>] [--ability <a>] [--product <p>] [--device <name|serial>] [--stop-at-entry] [--skip-build] [--logpath <file>] [--json]`: debug build → install → `aa start` (`-D` with `--stop-at-entry` so the app parks at each module entry) → `hdc fport` + CDP. Success `{"ok":true,"sessionId","pid","state",...}`: `paused` + `Break on start` with `--stop-at-entry` (parks stay until `debug resume`), else `running`. `--skip-build` reuses the last debug artifacts. `--logpath <file>` = whole-session NDJSON event journal, flushed per line (a directory auto-resolves to `<dir>/cli-debug.log`; unwritable → `LOGPATH_INVALID` before the build). With `--stop-at-entry`, the command returns `TIMEOUT` if the pause does not arrive in time or `CDP_ERROR` if the debugger disconnects.
+- `debug attach -b <bundle> [--pid <n>] [--module <m>] [--device <d>] [--logpath <f>] [--json]`: attach to an already-running app, no rebuild/redeploy; run inside the project (source maps come from `<module>/build/`, elsewhere `INTERNAL: Not in a valid project directory`); non-debuggable app → `ATTACH_FAILED`.
+- `debug status [--json]`: `Debug service: online (daemon <version>)` + one line per session — `state`, pause location `@ <path>:<line>`, worker channels (`sN.w<inst>`), `connectServer`; sessions still starting show `starting (<phase>)`.
+- `debug stop [--session <sN | sN.w<inst>>]`: end the session (auto-resume if paused, clean its fport rules) — **the app keeps running**. Passing a worker channel id tears down only that channel (response carries `parentSession`/`remainingWorkers`).
+- Breakpoints, session-scoped: `bp add --path <project-relative file> --line <n> [--column <c>] [--condition <expr>] [--hit-count <N|=N|>=N|<=N|%N>] [--log <expr>] [--level <debug|info|warn|error>] [--disabled]` → `{"ok":true,"id","kind":"breakpoint"|"logpoint",...}`; bound breakpoints carry the CDP return (`vmId`, resolved artifact `jsUrl:jsLine`), others stay pending until `scriptParsed` binds them (`verified`). Stale-source guard: source mtime newer than `sourceMaps.map` → `SOURCEMAP_RESOLVE_FAILED` (rebuild first). `bp remove (--id | --path [--line] | --all)`, `bp list [--kind ...]`, `bp enable|disable (--id | --path --line | --all)` — table changes broadcast live to every worker channel; disabled breakpoints keep the definition but never trigger. `--condition` gates by JS truthiness (operands evaluated in the VM, compared daemon-side); `--log` = **non-interrupting logpoint**: evaluate → emit `logpoint` event → auto-continue.
+- `debug resume [--thread <id|name|all>]` (all threads by default; `NOT_PAUSED` when already running) / `debug pause` (an idle app parks at the next executed statement) / `debug step --into|--over|--out` (needs `paused`; a `--out` landing outside debuggable code may report `TIMEOUT: step out timeout`).
+- `debug stack [--frame <i>] [--max <n>]` → `frames[]` with real frame indices (`--frame` = start index, 0 = innermost; `total` = full stack depth); `debug vars [--frame <n>] [--name <varPath>]` → `vars[]` (innermost `[scope]` entry = frame scope); `debug eval <expr> [--frame <n>]` → `result`; `debug set --name <v> --value <expr>` → `oldValue`/`newValue`/`vmApplied`. Paused state only.
+- `debug events [--follow] [--filter <type[:level],...>] [--session <id>]`: summary only without `--follow` (no history replay — use `--logpath`); live NDJSON with `--follow`. Event types: `rpc` (per request/response of every session command), `breakpoint` (mutations + async verified/failed binds), `paused` (with `bps[]` when breakpoint-caused), `resumed`, `bp-hit` (with `action:"pass"|"pause"`), `logpoint`, `console`, `terminated`, `auto-stopped` (app exit / CDP channel closed), worker `attached`/`detached`. Raw CDP frames can be journaled by setting `DEBUG_FRAME_LOG=<file>` before the daemon spawns.
+- **Real-device VM limits (HarmonyOS NEXT devices, e.g. Mate 60 Pro)**: `Debugger.evaluateOnCallFrame` resolves simple identifiers only — dot-paths (`this.message`) are compensated daemon-side via the `getProperties` chain (`@State` auto-unwrap), but calls (`this.calc(2)`), indexing (`arr[0]`) and unresolvable arithmetic still return `undefined`; `set` never applies — the CLI records an overlay (`vmApplied:false`) scoped to the current pause event **and frame** so `eval`/`vars` read back the set value only for that frame, until the next pause/resume. Read state via `vars`/dot-path `eval`; keep log expressions to bare variables or dot-paths. Emulators evaluate the richer forms. Not a session bug — do not rebuild around it.
+- Output contract: human-readable by default, `--json` = one compact JSON line (`events --follow` = NDJSON). Failures are uniformly `{"ok":false,"error":{"code","message"}}` with exit 1 (`NO_SESSION`/`SESSION_EXISTS`/`NOT_PAUSED`/`BP_NOT_FOUND`/`APP_NOT_RUNNING`/`TIMEOUT`/`DAEMON_OFFLINE`/...). Redirected human output ends with its result JSON line — pollable without `--json`.
+*Ex*: cold daemon: wrapper-run `debug status` → wrapper `devecocli debug start --stop-at-entry --json` → `debug resume` → `debug bp add --path entry/src/main/ets/pages/Index.ets --line 30` → trigger UI → `debug status`/`stack`/`vars` → `debug resume` → `debug stop`. Evidence: add `--logpath C:\logs\dbg.ndjson` and read the file instead of `events --follow`.
+
 ### `devecocli signature generate` `[Outside sandbox]`
-Auto-generate HarmonyOS signing materials (local p12/csr + cloud cert + profile) and write signing config to `build-profile.json5`. Supports `debug` and `release` signing types.
-- **Prereq**: Authenticate with `devecocli auth login --no-prompt` if needed and authorized (see Setup); run from a project directory (with `build-profile.json5`); a connected device or emulator is required for device registration (debug only; release signing skips device registration).
+Auto-generate HarmonyOS debug signing materials (local p12/csr + cloud cert + profile) and write signing config to `build-profile.json5`. Release signing is not supported; apply through [AppGallery Connect](https://developer.huawei.com/consumer/cn/doc/doccenter-deveco-studio/ide-publish-app#section1079214271414) and configure release materials manually in `build-profile.json5`.
+- **Prereq**: Authenticate with `devecocli auth login --no-prompt` if needed and authorized (see Setup); run from a project directory (with `build-profile.json5`); a connected device or emulator is required for device registration.
 - `--product <name>`: Product name for local p12/csr file naming (default: `default`).
 - `--team-id <id>`: Specify the team-id (default: current user's id).
-- `--type <type>`: Signing type: `debug` or `release` (default: `debug`). Release uses real provision endpoint and release certificate type; debug uses test provision and debug certificate.
+- `--type <type>`: Optional compatibility parameter. Only `debug` is accepted (default: `debug`); `release` exits nonzero with guidance to apply through AppGallery Connect.
 - `--force`: Force regenerate even if existing materials are valid.
-- Generates under `~/.ohos/config/`: `.p12` keystore, `.csr`, downloaded `.cer` certificate, `.p7b` profile. Debug and release materials use separate file paths (release paths include `_release` segment).
-- Writes `signingConfigs` + `products` entries to `build-profile.json5` with encrypted key/store passwords (AES-128-GCM). Release configs use `<product>_release` as the config name.
-- Cloud cert name: `auto_debug_<teamId>.cer` (debug) or `auto_release_<teamId>.cer` (release). Key alias: `debugKey` (debug) or `releaseKey` (release).
+- Generates debug materials under `~/.ohos/config/`: `.p12` keystore, `.csr`, downloaded `.cer` certificate, `.p7b` profile.
+- Writes `signingConfigs` + `products` entries to `build-profile.json5` with encrypted key/store passwords (AES-128-GCM), using the product name as the config name.
+- Cloud cert name: `auto_debug_<teamId>.cer`. Key alias: `debugKey`.
 - Error handling (aligned with DevEco Studio JAR): 401→re-login, 403→no AGC permission, `205389872`→cert limit, `205389904`→not Harmony user, `205389938`→provision limit, invalid `.cer`→retry.
-*Ex*: `devecocli signature generate --product default` / `devecocli signature generate --type release`
+*Ex*: `devecocli signature generate --product default` / `devecocli signature generate --type debug`
 
 
 ### `devecocli log`
@@ -304,16 +354,18 @@ Inspect UI on a connected device. All subcommands accept `--device <name|serial>
 |---|---|---|
 | `layout` | Dump ArkUI accessibility layout tree — **visible area only** (on-screen nodes). Requires device API 20+ | `--id <id>`, `--window <windowId>`, `--all-windows`, `--depth <n>` (0=unlimited, 1=root only, 2=root+children), `--format default\|json`, `--mode full\|simplified` |
 | `window list` | List active windows | `--format default\|json`, `--all` (include system windows) |
+| `display list` | List displays with id, width and height (px); source of `--display <displayId>` values for `ui screenshot` (see **UI verification loop**) | `--format default\|json`, `--all` (add screen id, refresh rate, VPR, rotation columns; unreported fields render as `-`, or `null` in json) |
 | `screenshot` | Capture a screenshot of the device screen | `--display <displayId>`, required `--path <path>` (existing directory or PNG file path; relative paths supported; writable destination; no overwrite) |
+| `diagnose` | Collect a screenshot, layout tree, windows, installation details and app logs. Read the manifest at the printed `diagnostics:` path. | Required `--bundle-name <name>` and `--path <directory>` |
 | `screenrecord` | Record the screen to an MP4 file (physical devices only; emulators are rejected) | interactive by default, or `start` / `stop` / `status`; required `--path <dir|file.mp4>` for interactive and `start`; `stop --force` stops a recording not started by this CLI; `status --format table\|json` |
-| `click [x] [y]` | Tap at the specified coordinates or node | `--id <id>` (auto-resolves to center), `--selector <expr>`, `--window <windowId>` (used with `--id` or `--selector`) |
-| `doubleclick [x] [y]` | Double-tap at the specified coordinates or node | `--id <id>`, `--selector <expr>`, `--window <windowId>` |
-| `longclick [x] [y]` | Long-press at the specified coordinates or node | `--id <id>`, `--selector <expr>`, `--duration <ms>` (500–60000, default 1000), `--window <windowId>` |
-| `swipe <x1> <y1> <x2> <y2>` | Swipe from one point to another (coordinates or element mode) | `--start <expr> --end <expr>` (element mode; both required together), `--speed <n>` (200–40000, px/s) |
-| `fling <x1> <y1> <x2> <y2>` | Fling from one point to another | `--speed <n>` (200–40000, px/s) |
-| `drag <x1> <y1> <x2> <y2>` | Drag from one point to another (coordinates or element mode) | `--start <expr> --end <expr>` (element mode; both required together), `--speed <n>` (200–40000, px/s) |
-| `dircfling <direction>` | Quick directional fling (system default speed, ideal for scrolling) | `direction`: `up`, `down`, `left`, `right` |
-| `text <text> [x] [y]` | Input text at a target location or the currently focused field | `--id <id>` (auto-resolves to center), `--selector <expr>`, `--window <windowId>` (used with `--id` or `--selector`) |
+| `click [x] [y]` | Tap at the specified coordinates or node | `--id <id>` (auto-resolves to center), `--selector <expr>`, `--window <windowId>` (used with coordinates, `--id`, or `--selector`; supports secondary displays) |
+| `doubleclick [x] [y]` | Double-tap at the specified coordinates or node | `--id <id>`, `--selector <expr>`, `--window <windowId>` (used with coordinates, `--id`, or `--selector`; supports secondary displays) |
+| `longclick [x] [y]` | Long-press at the specified coordinates or node | `--id <id>`, `--selector <expr>`, `--duration <ms>` (500–60000, default 1000; custom values primary display only), `--window <windowId>` (used with coordinates, `--id`, or `--selector`; supports secondary displays) |
+| `swipe <x1> <y1> <x2> <y2>` | Swipe from one point to another (coordinates or element mode) | `--start <expr> --end <expr>` (element mode; both required together), `--speed <n>` (200–40000, px/s), `--window <windowId>` (coordinates or elements; supports secondary displays) |
+| `fling <x1> <y1> <x2> <y2>` | Fling from one point to another | `--speed <n>` (200–40000, px/s), `--window <windowId>` (supports secondary displays) |
+| `drag <x1> <y1> <x2> <y2>` | Drag from one point to another (coordinates or element mode) | `--start <expr> --end <expr>` (element mode; both required together), `--speed <n>` (200–40000, px/s), `--window <windowId>` (coordinates or elements; supports secondary displays) |
+| `dircfling <direction>` | Quick directional fling (system default speed, ideal for scrolling) | `direction`: `up`, `down`, `left`, `right`; `--window <windowId>` (supports secondary displays) |
+| `text <text> [x] [y]` | Input text at a target location or the currently focused field | `--id <id>` (auto-resolves to center), `--selector <expr>`, `--window <windowId>` (used with a target or alone for focused input; supports secondary displays) |
 | `cleartext` | Clear text via Ctrl+A + Del (optionally click target element first) | `--selector <expr>` (click before clearing; default: focused field), `--window <windowId>` |
 | `scrolltostart` | Scroll a scrollable container to the start (top) | `--selector <expr>` (default: first scrollable element), `--speed <n>` (200–40000, default 1500), `--timeout <ms>` (1–3600000, default 60000) |
 | `scrolltoend` | Scroll a scrollable container to the end (bottom) | `--selector <expr>` (default: first scrollable element), `--speed <n>` (200–40000, default 1500), `--timeout <ms>` (1–3600000, default 60000) |
@@ -325,7 +377,8 @@ Inspect UI on a connected device. All subcommands accept `--device <name|serial>
 | `wait [timeoutMs]` | Wait for element to appear/disappear, or pure sleep if no selector | `--device`, `--window <windowId>`, `--disappear` (wait for element to disappear; requires selector); `<selector>` as positional arg triggers element wait mode |
 
 - **Coordinates vs `--id`/`--selector`**: Mutually exclusive. Provide either `x y`, `--id <id>`, or `--selector <expr>`. For `text`, if none is given, text goes to the currently focused field. For `swipe`/`drag`, use either coordinates or `--start <expr> --end <expr>` (both required together).
-- **`--window`**: Default is focused window. May be used with `--id`, `--selector`, or coordinate mode.
+- **`--window` and secondary displays**: `click`, `doubleclick`, `longclick`, `text`, `swipe`, `fling`, `drag`, and `dircfling` route input to the display that owns the specified window. Use `ui window list --all` to get the current window ID and DisplayId. Click/doubleclick/longclick accept `--window` with coordinates, `--id`, or `--selector`; `text` also accepts it alone for focused input on its display. Secondary-display longclick uses the device default duration and rejects custom non-default `--duration` values. Coordinates are device pixels in the target display coordinate system—host-window offsets and previewer/screenshot scaling are not converted. Without `--window`, raw coordinates and focused text use the primary display; selectors use the focused window. Node-ID lookup searches all displays and requires a unique match, so specify `--window` when multiple previewers contain the same ID. Element-mode swipe/drag endpoints must be on the same display. Re-query the current app window after every previewer restart; never reuse stale window/display IDs.
+- **Device capability for secondary-display input**: The device-side `uitest` must accept a trailing `[displayId]` for the target subcommand. Support varies by device system version, and some versions reject the appended display argument. Check `uitest uiInput help` on the device and confirm that the target subcommand lists `[displayId]`; otherwise upgrade or use a supporting system.
 - **Selector DSL**: `key op value` clauses, `,`-separated for AND, `[n]` for index. Operators: `=` (exact), `*=` (contains), `^=` (prefix), `$=` (suffix), `/=` (regex). Also supports `xpath=` prefix for XPath 1.0 expressions and `base64=` prefix to escape shell/DSL special characters. Duplicate property keys (including `desc`/`description` aliases) are rejected.
 - **`swipe`/`drag` element mode**: `--start <expr> --end <expr>` resolves each selector to bounds center, then performs the swipe/drag. Both must be provided together.
 - **`find`/`wait`**: `find` polls the UI tree every 300ms until a match is found or `--timeout` expires. `wait` without a selector is a pure sleep; with a selector, polls for appearance (default) or disappearance (`--disappear`).
@@ -336,6 +389,25 @@ Inspect UI on a connected device. All subcommands accept `--device <name|serial>
 - `--mode full`: full layout tree, no filtering.
 - `--mode simplified` (default): folds meaningless wrapper containers (non-root, no `id`, no text, not interactive) by lifting their surviving children up. `--depth` truncates after folding.
 
+**UI verification loop (预览器截图 / 视觉走查 / 截图验证)** — for verifying UI changes or capturing what the app looks like on any hdc target: a real device or emulator on every host, or the DevEco Studio **previewer** on HarmonyOS native (2in1) PC. One round: build → (re)deploy or refresh the target → screenshot → evaluate → fix → repeat, one fresh screenshot per round, until every intended change is individually confirmed to have taken effect. On the HarmonyOS PC the Studio previewer (多设备预览器) is a local system app that renders the project on a **virtual display** visible to `ui display list` and capturable with `ui screenshot --display`; on Windows/macOS/Linux there is no capturable previewer — the IDE's embedded previewer is a local desktop process, not an hdc target — use the device/emulator loop. For on-device functional UI testing use `devecocli verify`.
+
+**Real device or emulator** (any host):
+1. `devecocli run` — builds, installs, and launches in one command (auto-selects a single connected target; `--device <name|serial>` when several)
+2. `devecocli ui screenshot --path <existing-dir>/<fresh-name>.png` — captures the main screen by default; `--display <displayId>` targets a specific display (ids from `devecocli ui display list`). The destination directory must already exist and existing files are never overwritten — use a new file name each round.
+
+**DevEco Studio previewer** (HarmonyOS PC only):
+1. `devecocli build`
+2. Start/refresh the previewer in DevEco Studio — this CLI has no previewer launch command.
+3. Self-connect hdc to the local machine if not already connected: `hdc tconn 127.0.0.1:<port>` (port from Settings → System → Developer options → Wireless debugging).
+4. Resolve the previewer's virtual display id: `devecocli ui display list` — display `0` is the main screen; the previewer appears as an extra entry.
+5. Capture it: `devecocli ui screenshot --display <virtualDisplayId> --path <existing-dir>/<fresh-name>.png`.
+
+**Virtual display id rules** (previewer loop): ids are dynamically assigned — re-query `ui display list` after **every** previewer restart; never reuse an earlier id. Restarts also leave old virtual displays **lingering**, so the list accumulates stale ids (e.g. `1005/1006/1007`). The authoritative id is the **DisplayId of the app's window** in `devecocli ui window list --all` — the window named after the app (e.g. `myapplication0`), newest pid; IDE windows (`devecostudio0/1`) sit on display `0`. If the installed CLI has no `display` subcommand, take the app window's DisplayId column from `ui window list --all` directly.
+
+**Screenshot evaluation calibration**: text content, element presence, and relative before/after changes are reliable; **absolute position/alignment claims are not** — evaluators routinely misreport centered content as "offset". Derive position and color facts from pixels (Node's built-in zlib can decode the PNG; a non-background bounding-box center ≈ (50%, 50%) means centered) and let pixel data override conflicting evaluator claims.
+
+*Ex*: `devecocli ui display list` → `devecocli ui screenshot --display 1005 --path ./shots/round1.png` (directory already exists; new file name per round)
+
 ### `devecocli testing` `[Outside sandbox]`
 
 Run DevEco Testing detection services on a connected device.
@@ -345,24 +417,35 @@ Run DevEco Testing detection services on a connected device.
 | `list` | — (`ServiceKey`, `Status`) |
 | `install` | `--service <serviceKey>` |
 | `update` | `--service <serviceKey>` |
-| `run <serviceKey>` | `--package <bundleName>`, `--sn <serial[,serial]>`, `--duration <minutes>`, `--yes` |
+| `run <serviceKey>` | `--package <bundleName>`, `--sn <serial>` (one serial only), `--yes`, plus the service's own flags (`--help` lists them) |
 | `stop` | `--task-id <taskId>` |
 | `userinfo`, `exit` | — |
-
-Parameter reference: `devecocli testing <sub-command> --help`.
+| `help` | — (answered locally by devecocli; no client install needed) |
 
 ```powershell
 devecocli testing list
 devecocli testing install --service MemLeakTest
 devecocli testing update --service MemLeakTest
+devecocli testing run StandardTest --package com.example.myapp --sn <serial> --type performance,stability --performance-test-duration 10 --stability-test-duration 10 --yes
 devecocli testing run MemLeakTest --package com.example.myapp --sn <serial> --duration 10 --yes
 ```
 
-**Device**: `--sn` must be the device the user confirmed. With several devices connected (`devecocli device list`), ask which one to test and wait for the answer; never default to the first serial.
+- **Parameters**: `--help` on `testing run <serviceKey>` lists that service's flags — read it before choosing any. 上架预检 `StandardTest` is one service with several sub-items: `--type` picks them, each with its own duration, so always state which sub-items you run.
+- **Device**: `--sn` must be one the user confirmed; with several connected (`devecocli device list`) ask which and wait — never default to the first.
+- **Client**: `DEVECO_TESTING_HOME` may point to the installation root, `bin`, or the launcher, and pins that client. Without it, devecocli auto-detects installations; if several are found and stdin is not a TTY, it fails and requires the variable rather than guessing. Use DevEco Testing's own java, never a java from `PATH`.
+- **Progress**: run `testing run` through the globally installed CLI (`& "$env:APPDATA\npm\devecocli.cmd"` / `"$(npm prefix -g)/bin/devecocli"`) so output streams.
+- **Result**: the run ends with `[REPORT] 报告已生成: <dir>`; read `<dir>/export/2d_report_data.json` (`isTaskPass`, `expandData[].resultSummary`, `expandData[].resultDetails[].status`) or `export/Task-*.html` — never print the JSON. No `2d_report_data.json` → `<dir>/report/<taskId>_report.json` (`taskResult.taskPass`). Exit code is `0` even on failure, so read `[ERROR]` / `[SUGGEST]`.
 
-**Progress**: run `testing run` with the globally installed CLI (`& "$env:APPDATA\npm\devecocli.cmd"` on Windows, `"$(npm prefix -g)/bin/devecocli"` elsewhere) so output streams.
+### `devecocli profiler`
+Profile app startup with the profiler JAR bundled with Command Line Tools. Set `DEVECO_CLI_CLT_PATH` to select the CLT installation when Studio is also configured.
 
-**Result**: the run ends with `[REPORT] 报告已生成: <dir>`; read `<dir>/export/2d_report_data.json` (`isTaskPass`, `expandData[].resultSummary`, `expandData[].resultDetails[].status`) or `<dir>/export/Task-*.html` — never print the JSON. Services that write no `2d_report_data.json` keep the verdict in `<dir>/report/<taskId>_report.json` (`taskResult.taskPass`). Exit code stays `0` even when the task fails; on failure read `[ERROR]` / `[SUGGEST]`.
+- **Discover commands**: Run `devecocli profiler --help`, then `devecocli profiler <group> <command> --help` for the installed JAR's options and defaults. Use `record` to capture data, `analyze` for targeted checks, `performance` for scene and thread queries, and `trace` to prepare or inspect traces.
+- **Device**: `record app-launch` and local `app-stop --bundle <name>` accept `--device <name|serial>`. One connected device is selected automatically. Specify the device when several are connected.
+- **Aliases**: `version` calls `version info`. `performance hitch-time` calls `performance lost-frames`.
+- **Results**: Backend JSON and exit codes (0 ok / 1 usage or input error / 2 backend error) pass through unchanged. Use the selected scene's `start` and `end` as the analysis window in nanoseconds. For commands that accept multiple files, repeat `--input`.
+*Ex*: `devecocli profiler record app-launch --bundle com.example.app --output ./launch-data -t 30`
+*Ex*: `devecocli profiler performance scene-reconstruction --input ./launch-data/app.htrace`
+*Ex*: `devecocli profiler performance launch-phases --bundle com.example.app --pid 12345 --start 1000000000000 --end 1100000000000 --input ./launch-data/app.htrace`
 
 ## 2. Setup
 
@@ -380,7 +463,7 @@ MUTUALLY EXCLUSIVE modes for setup:
 - `--path <path>`: Direct skill install path; cannot combine with `--agent`, `--project` or `--mcp`.
 - `--with-homegraph`: With `--mcp` only. Also install the `homegraph` CLI and write a sibling `homegraph` MCP entry; records an opt-in marker so `devecocli update` can upgrade it later. Errors if used without `--mcp`.
 *MCP Rules*: Configured MCP agents support global (no `--project`) and project-level setup; `qoder` is unsupported.
-*Skill agents*: See README.md, “Skill 支持的智能体”. All supported agents allow global and project installation. If an agent is not detected, specify `--agent`.
+*Skill agents*: See README.md, “`init` 支持的 Skill 安装目标”. If an agent is not detected, specify `--agent`.
 
 **Existing Skill paths and MCP entries are skipped by default. To update them or convert copied Skill installations to symlinks, rerun `devecocli init -f` (or `--force`); old content and local edits will be deleted.** This flag also allows missing target directories to be created. Correct links are kept and follow CLI updates; failed linking falls back to copying. `skills remove` rejects bundled skill names and never touches the npm package. Bundled skills newly added by a CLI upgrade are installed by rerunning `devecocli init` (already-installed links follow package updates automatically).
 
@@ -400,13 +483,22 @@ List team accounts the current user has joined.
 
 ### `devecocli skills`
 The skills command manages HarmonyOS skills for AI agents and projects, supporting listing, keyword search, installation and uninstallation. Use this tool when you need to view, search, add or remove HarmonyOS skills bound to AI agents or projects.
-- `list [-l|--long]` / `find <keyword>`: List or search skills; bundled skills are shown first with the `[built-in]` marker and remain visible when the marketplace is unreachable.
+- Use `list [-l|--long]` and `find <keyword>` to list or search skills. Bundled skills are shown first with the `[built-in]` marker and remain visible when the marketplace is unreachable. Before handling a HarmonyOS task, search for a matching Skill first with a task keyword such as `memory`, `arkui`, or `multi-device`, then load the matching Skill. Install a marketplace match with `add` when needed.
 - `add (--all | --skill <name>) [--agent <a,b…>] [--project <path>] [--path <path>] [-f]`: Install. A `--skill` name that is bundled in `packages/cli/skills` is rejected — use `devecocli init` (those skills update with the CLI package). `--all` installs marketplace skills only. (`hmos-design2arkts`, shipped with the design2arkts engine, is the exception: it is bundled but installed on demand through `add`.)
 - `remove --skill <name> [...]`: Uninstall (marketplace skills; names bundled in `packages/cli/skills` are rejected — they follow the CLI package). `-f` also removes modified managed Skills, deleting their local edits.
 - Ordinary project paths such as `skills/` and `data/` require an explicit `--agent` for installation or removal; automatic selection ignores them.
-A minimum set is bundled with the CLI and installed by `devecocli init`: `hmos-arkui-develop-skill` (ArkTS red-line rules, fatal pitfalls + accurate API entry) and `hmos-dfx-analyzer` (DFX fault triage: input normalization, deterministic fault classification and routed analysis for crashes, freezes and faultlogs) — covering pre-coding constraints and fault diagnosis.
+A minimum set is bundled with the CLI and installed by `devecocli init`: `hmos-arkui-develop-skill` (ArkTS red-line rules, fatal pitfalls + accurate API entry), `hmos-dfx-analyzer` (DFX fault triage: input normalization, deterministic fault classification and routed analysis for crashes, freezes and faultlogs) and `hmos-one-sdk-skill` (HarmonyOS SDK Kit API guidance: must be loaded first before implementing any feature with a Kit API in ArkTS or C/C++ NDK, covering the vast majority of Kits — media, network, sensor, auth, crypto, vision, wearable, weather, XEngine and more) — covering pre-coding constraints, fault diagnosis and feature implementation guidance.
 
-Routing: load `hmos-arkui-develop-skill` before writing or modifying `.ets` UI code, `hmos-dfx-analyzer` for fault analysis (crash/freeze/ANR, CppCrash, JSCrash, AppFreeze, faultlogs), and use `deveco-cli` commands for build/run/device/log work. `hmos-one-sdk-skill` is not bundled with the CLI; install it on demand with `devecocli skills add --skill hmos-one-sdk-skill`.
+Choose a Skill for the task.
+
+- Load `hmos-memleak-analysis` for source-code memory leak analysis.
+- Load `hmos-memory-anti-regression` to compare memory usage across versions.
+- Load `hmos-one-sdk-skill` first before implementing any feature with a HarmonyOS SDK Kit API in ArkTS or C/C++ NDK.
+- Load `hmos-arkui-develop-skill` before writing or modifying `.ets` UI code.
+- Load `hmos-multidevice-scenario-entry` for multi-device adaptation.
+- Load `hmos-multidevice-screen-window-size` for responsive layouts and window-size changes.
+- Use `hmos-dfx-analyzer` for fault analysis involving crashes, freezes, ANR, CppCrash, JSCrash, AppFreeze, or faultlogs.
+- Use `deveco-cli` commands for build, run, device, and log work.
 
 **Existing Skill paths are skipped by default. Use `-f` / `--force` to replace them, deleting old content and local edits. To convert copied agent installations to symlinks, rerun `devecocli init -f` for bundled skills or `devecocli skills add --skill <name> -f` for other Skills.** This flag also allows missing target directories to be created. Correct links are kept; failed linking falls back to copying. Batch installation continues after failures, prints a summary and exits nonzero if any Skill fails.
 
@@ -416,7 +508,7 @@ Extracted skills are stored in <CLI data directory>/skills/store/<name> globally
 
 ### `devecocli plugin`
 Manage whitelisted npm-packaged AI agent plugins (official registry only; the whitelist `npmPackage` coordinate may carry a `@tag` suffix to select a dist-tag, e.g. `@scope/pkg@cli` — defaults to `latest`).
-- `list [-l|--long]`: List whitelisted plugins and locally downloaded versions in a `Name / Version / Status` table (one row per cached version, ascending; `not installed` when none); `--long` appends `NpmPackage` and `Desc` columns.
+- `list [-l|--long]`: List whitelisted plugin names, one per line (matching `skills list`); `--long` appends each plugin's description.
 - `install <name> [--agent <a,b…>] [--project <path>] [-f]`: Download the package into the CLI data directory, then run the plugin's `install` hook per target agent (detected agents ∩ plugin `supportedAgents`; a plugin omitting `supportedAgents` defaults to all known agents, while an explicitly empty/unknown list fails contract validation). `--force` runs the previous version's `uninstall` hook first. With an explicit `--agent` plus `--project`, missing target skills dirs (including the `.<agent>` root) are created before hooks run, matching `init --project --agent`.
 - `update <name> [--agent <a,b…>] [--project <path>]`: Fetch the latest version and run the `update` hook (`from`/`to` provided; `from` is the highest pre-download store version — `from === to` means no local version or latest already cached, treat as repair/first install). With an explicit `--agent` plus `--project`, missing target skills dirs (including the `.<agent>` root) are created before hooks run, same as `install`.
 - `uninstall <name> [--agent <a,b…>] [--project <path>]`: Run the `uninstall` hook of the highest loadable local version. Never deletes cached packages (`<dataDir>/plugins/store/<name>/`) or plugin data (`<dataDir>/plugins/data/<name>/`); remove those manually if needed.
@@ -441,13 +533,14 @@ Validation order: `files` + `--modules` mutually exclusive → `--source-version
 
 ### `devecocli design2arkts` (alias: `d2a`)
 
-Use `devecocli d2a --help` for Pixso/Figma design-to-ArkTS workflows and standalone capabilities accepting local images or code without a prior D2A run.
+Use the bundled `hmos-design2arkts` Skill for Pixso, Figma, Lanhu, or MasterGo design-to-ArkTS work. Run `devecocli d2a workflow --output json` to locate it, then read `<skillRoot>/SKILL.md` for mode selection and workflow guidance.
+Use `devecocli d2a --help` for Pixso/Figma/local-HTML/screenshot design-to-ArkTS workflows and standalone capabilities accepting local images or code without a prior D2A run. `others-html` and `others-visual` do not use `d2a resolve`; their design input is published by Skill stage 1 and recorded in `inputs-manifest.json`. Their Fast variant is started with `devecocli d2a --project <path> run create --source others-html|others-visual --variant fast` and does not take part in `d2a batch create`, because batch targets require an http(s) design URL while these two sources read local files.
 
-Solution design supports UI pages only; repository analysis covers the target page and its dependencies. The Pixso workflow proceeds from repository understanding to page design. Follow the Controller-returned stage IDs; they are not guaranteed to be consecutive.
+For standalone frontend acceptance or reports, run `devecocli d2a frontend-test --output json` and read its `instructionPath`. Use `devecocli d2a --help` to discover other standalone capabilities.
 
 ## 3. Maintenance
 
-- **`devecocli update`** `[Outside sandbox]`: Update CLI to latest version.
+- **`devecocli update`** `[Outside sandbox]`: Update CLI to latest version. npm always runs in global-config mode (`NPM_CONFIG_LOCATION=global`): the project `.npmrc` never applies to the update chain (registry/proxy/CA come from user-level config only); mirrors must be configured in the user-level `~/.npmrc`.
 - **`devecocli serve mcp`**: Host stdio MCP server (`check` tool for `.ets`/C/C++). Used via `init --mcp`. (Env: `PROJECT_PATH`, `DEVECO_PATH`, `NODE_MAX_OLD_SPACE_SIZE`, `DEBUG=1`).
 - **`devecocli serve lsp`**: Host a bundled stdio **LSP** language server — `--arkts` (ArkTS, ace-server) or `--cpp` (clangd). Standard LSP protocol: completion, go-to-definition, hover, references, diagnostics. Opts: `--project-path <path>` (used as-is), `--auto-detect` (search cwd and subdirs for project root; ignored when `--project-path` given).
   - Agents/editors with a built-in LSP client drive it directly — e.g. **opencode** (`lsp` config in `opencode.json`), **Zed**, **Neovim**, **VS Code**, **Emacs**:
@@ -460,8 +553,14 @@ Solution design supports UI pages only; repository analysis covers the target pa
 
 - **Fresh checkout to emulator**:
   `devecocli build` -> `devecocli emulator list` -> `devecocli emulator start "Name"` -> `devecocli run`
+  If `emulator start` fails, read stderr for diagnostics from each launch attempt in order.
 - **Diagnose crash**:
   `devecocli log --crash --bundle-name <bundle>` (device), or `devecocli log --crash --path <faultlog file|dir> --format report` (local analysis), or `devecocli log --stack --path <sample_stacks file>` (freeze hotspot analysis)
+- **Verify UI changes with screenshots (视觉走查)**:
+  `devecocli run` -> `devecocli ui screenshot --path <existing-dir>/<fresh-name>.png` -> evaluate & fix -> repeat
+  Previewer variant (HarmonyOS PC only): refresh the previewer in DevEco Studio (`hdc tconn 127.0.0.1:<port>` first) -> `devecocli ui display list` (re-query after every previewer restart) -> `devecocli ui screenshot --display <id> --path <existing-dir>/<fresh-name>.png` -> repeat
+- **Quick quality check / verify a change (快速功能校验 / 功能校验工作流 / 回归验证)**:
+  `devecocli workflow run quick-verify --foreground --yes --param device=<serial> --param checks=all --fail-on-route verdict-fail,verdict-warn` -> read `<project>/.deveco-cli/reports/<runId>/index.html`; exit **4** = report FAIL/WARN, exit **0** = report PASS.
 - **Release build**:
   `devecocli build --product oversea --build-mode release`
 - **First-time signing setup** (login authorized; user completes browser authentication):
@@ -486,9 +585,11 @@ Solution design supports UI pages only; repository analysis covers the target pa
 - **`emulator create` timeout**: Treat as user-action step. Ask user to open DevEco Studio -> Device Manager. Check `emulator list` after user confirms. Do NOT auto-retry or edit SDK files.
 - **`image list` duplicate OS rows**: `phone`/`foldable`/`widefold`/`triplefold` share the same image. Download/remove ONCE per OS version.
 - **`ui layout` missing expected node**: `layout` only returns on-screen nodes. Use `devecocli ui dircfling <direction>` or `devecocli ui swipe <x1> <y1> <x2> <y2>` to scroll the target into view, then retry `ui layout`. Specify `--device <name|serial>` when multiple devices are connected.
-- **`未找到 DevEco Testing 安装`**: Install the DevEco Testing client or point `DEVECO_TESTING_HOME` at its install root; `devecocli testing help` confirms the path works.
+- **`未找到 DevEco Testing 安装` / `… 安装不完整`**: The variable must point at a complete install root — the client with its bundled java. Ask the user for the right root; the CLI names what is missing and never falls back to another install.
+- **`未找到 DevEco Testing 启动脚本 DevEcoTestingCli`**: The directories listed in the message have no CLI launcher — either `DEVECO_TESTING_HOME` points at the wrong location, or the installed client is a legacy version without a CLI. Have the user check the listed directories, then point the variable at the new client or install the latest DevEco Testing from the download page in the message.
 - **`当前 DevEco Testing 版本不支持 testing`**: The installed client is too old. Run `devecocli testing update`, then retry.
 - **`[ERROR] 前置确认未通过`**: `run` hit the confirmation prompt in a non-interactive shell. Add `--yes`.
+- **Testing client starts but fails, or another JDK wins**: Always go through `devecocli testing` — it runs the java bundled next to the client's launcher (`bin/java`, `bin\java.exe` on Windows); never call the launcher script directly.
 - **`run` killed mid-test**: The bash timeout was shorter than the test. Re-run with a longer timeout; a killed run produces no report.
-- **"Skills marketplace is not available in your region"**: Expected when running `skills list/find/add` outside Chinese mainland (incl. HK/MO). Installed skills still work; `skills remove` and `init` don't touch the network.
-- **"CLI online services are not available in your region"**: Commands needing cloud services (login/signature/agreement) abort when GRS is unreachable or the region has no config; local-only commands (`create`/`build`/`device`) are unaffected. Suggest checking `HTTP_PROXY`/`HTTPS_PROXY`. GRS verifies server certificates on every connection, proxied or not — a proxy that re-signs TLS (corporate inspection) fails closed unless its CA is listed in a `NODE_EXTRA_CA_CERTS` PEM file. Use `DEVECO_CLI_DEBUG=1` to inspect country-code detection and GRS resolution. Telemetry is CN-only (silently disabled elsewhere).
+- **"CLI online services are not available in your region"**: Cloud-service commands (login/signature/agreement, `skills list/find/add`) abort when the region is outside the CN/HK/MO whitelist; local-only commands (`create`/`build`/`device`, `skills remove`/`init`) and already-installed skills are unaffected. login/signature/agreement additionally depend on GRS: they also abort when GRS is unreachable or has no config for the region — suggest checking `HTTP_PROXY`/`HTTPS_PROXY`. GRS verifies server certificates on every connection, proxied or not — a proxy that re-signs TLS (corporate inspection) fails closed unless its CA is listed in a `NODE_EXTRA_CA_CERTS` PEM file. Use `DEVECO_CLI_DEBUG=1` to inspect country-code detection and GRS resolution. Telemetry is CN-only (silently disabled elsewhere).
+- **"Marketplace unavailable"** (`skills list`/`find`): The skills marketplace is a fixed address (`matrix.openharmony.cn`), not resolved via GRS. When the market request fails, both commands warn and fall back to bundled-only output, exiting 0; `skills add` of a marketplace skill fails instead. Already-installed skills keep working.

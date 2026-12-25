@@ -14,10 +14,10 @@
 在本阶段执行任何工作前：
 
 1. 读取成功的 `stage-start` 调用返回的 `todoPayloadPath`。
-2. 原样调用一次 `todowrite`，传入 `todo-payload.json.todos`，不得修改。
+2. 原样调用一次 `todo_write`，传入 `todo-payload.json.todos`，不得修改。
 3. 不得翻译、摘要、重建、追加、删除或重排 Todo 项。
 4. 不得运行 `status` 来准备本次同步；`stage-start` 已经刷新过 payload。
-5. 只有 `todowrite` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
+5. 只有 `todo_write` 成功后，才可以加载所需能力、查看项目文件、修改代码、构建、截图或发送阶段进度回复。
 
 必须始终执行本次同步。不要试图判断 UI 是否已经包含相同的 Todo 列表。在阶段入口完整重放一次列表是有意为之且幂等的。
 
@@ -42,7 +42,7 @@
 
 工程分析完成后，更新 `<designToArktsRunDir>/requirement-clarification.json` 中由规范分配给阶段 3 的 `targetModule` 字段，保持其他字段不变：不得覆盖预检用户选择和阶段 1 已补全的字段，也不得改写 `startupPagePolicy.userOverride`。启动页现状分析继续写入本阶段原有的 `<designToArktsRunDir>/stage3-repo-understand-report.json`/`.md`；并按 `references/repo-context.md` 契约，从十部分报告提炼 16 键机器产物写入 `<designToArktsRunDir>/stage2/repo-context.json`（`stage2\` 是产物目录语义，与阶段号解耦，不属于阶段 2 专属）。
 
-如果 `hmos-d2a-repo-understand` 不存在、不可用或无法读取其 `INSTRUCTIONS.md`/必要 references，必须暂停阶段 3 并询问用户如何处理，明确说明缺失能力、阶段和影响；不得通过 `task`/`general` 子 agent 的普通仓库探索能力、文件搜索、代码审查、手写总结或主 agent 自行理解来替代。
+如果 `hmos-d2a-repo-understand` 不存在、不可用或无法读取其 `INSTRUCTIONS.md`/必要 references，必须暂停阶段 3 并询问用户如何处理，明确说明缺失能力、阶段和影响；不得通过 `subagent` 子 agent 的普通仓库探索能力、文件搜索、代码审查、手写总结或主 agent 自行理解来替代。
 
 必须覆盖：
 
@@ -130,5 +130,5 @@ Gate 由 Controller 自动生成。不得自行创建、修改或覆盖 stage ga
 保持当前 `currentStage` 不变，可以修正前序阶段产生的实现或业务产物，然后重新执行当前阶段检查。不得直接修改 `workflow-state.json`，也不得重新调用旧阶段的 `stage-start`。
 ## 禁止事项
 
-- 不得通过 `task`/`general` 子 agent 的普通仓库探索能力、文件搜索、代码审查、手写总结或主 agent 自行理解来替代。
+- 不得通过 `subagent` 子 agent 的普通仓库探索能力、文件搜索、代码审查、手写总结或主 agent 自行理解来替代。
 - 不得说"使用可用的探索能力替代"。

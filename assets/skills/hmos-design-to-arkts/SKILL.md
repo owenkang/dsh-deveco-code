@@ -1,6 +1,7 @@
 ---
 name: hmos-design-to-arkts
 description: 处理 Figma、Pixso、MasterGo、蓝湖设计稿，或单页面 HTML 源文件、单页面 UI 截图转 HarmonyOS ArkTS 代码的任务。当用户提供 Figma/Pixso/MasterGo/蓝湖链接、Pixso/MasterGo 客户端选中节点、直接提供的本地 Pixso DSL、单页面 HTML 源文件或其所在目录、单个页面的完整 UI 截图图片或其路径、包含这些设计源的本地压缩包，或在上述任一设计输入的上下文中以“实现此页面”“把这个页面做出来”“将设计稿转成代码”等自然语言要求实现页面时，必须使用本 skill。
+  用户显式以 `/hmos-design-to-arkts`、`/hmos-design2arkts` 或 `/hmos-d2a` 调用，或直接点名旧别名 hmos-design2arkts、hmos-d2a 时，也必须使用本 skill。
 ---
 
 # hmos-design-to-arkts
@@ -12,7 +13,7 @@ description: 处理 Figma、Pixso、MasterGo、蓝湖设计稿，或单页面 HT
 1. **先隔离旧计划。** 自本 skill 正文可读起，至本次任务首次完整 Todo 同步前，不得新建、更新、完成或推进任何宿主默认流程 Todo（含 SDD 与其他默认 Todo）；宿主默认初始化要求不构成本工作流的例外，既有项保持原样且不得据此执行工作。需求预检、澄清、日志判定、MCP 依赖检查和 Controller 操作均按本工作流进行；来源或 variant 无法确定、依赖未就绪或安装等待等无法开始执行本工作流的早退情形同样保持旧计划不推进，不伪造阶段 Todo。
 2. **不要推进宿主过程工件。** 本工作流接管期间，不得为执行或推进宿主默认流程而读取其阶段命令或模板、创建或更新其过程工件、调用其专用工具或子代理，或执行其评审门禁；历史工件保持原样，不删除、不推进。
    - 兼容性说明（非穷举）：当前 goal agent 的 SDD 五阶段流程是上述宿主默认流程的一个实例，包括五阶段 Todo、Phase Review Gate 和默认 fallback；其过程工件与专用工具或子代理包括 `{PROJECT_ROOT}/spec/{feature_name}/` 下的 `spec.md`、`plan.md`、`tasks.md`，以及 `spec_write`、`spec-implementation`、`spec-verify`。这些名称用于识别当前宿主，不表示禁止与宿主默认流程无关的同名文件或工具。
-3. **在首次阶段入口同步计划。** 来源和 variant 确定且 `init` 前置条件满足后，初始化本次任务，并依次完成 `init → stage-start 1 → 读取当前阶段 instructionPath → 读取 todoPayloadPath → todowrite`。将 `.todos` 原样作为完整列表提交，替换当前 Todo，使界面只反映当前 catalog 与 `workflow-state.json`；同步成功前不得开始阶段工作，预检所需的只读查询按「需求预检与澄清」进行，且不修改工程、不发送阶段进度。`init` 后不要额外同步，具体调用规则见「Todo 同步规则」。
+3. **在首次阶段入口同步计划。** 来源和 variant 确定且 `init` 前置条件满足后，初始化本次任务，并依次完成 `init → stage-start 1 → 读取当前阶段 instructionPath → 读取 todoPayloadPath → todo_write`。将 `.todos` 原样作为完整列表提交，替换当前 Todo，使界面只反映当前 catalog 与 `workflow-state.json`；同步成功前不得开始阶段工作，预检所需的只读查询按「需求预检与澄清」进行，且不修改工程、不发送阶段进度。`init` 后不要额外同步，具体调用规则见「Todo 同步规则」。`init` 必须单独调用一次 Shell，只执行 `node "<实际 Skill 根目录>/scripts/workflow.mjs" --mode init --source <已选来源> --variant <已选模式> --run-dir "<本次实际运行目录>"`。替换占位符并保留本次必需的其他初始化参数。不要拼接建目录、路径计算、管道、输出过滤、退出码打印或 `stage-start`。先检查本次结果，再单独执行下一步。初始化不是构建，不传构建参数。恢复已有 run 仍走 `status`，不得为补采重新初始化。
 4. **按完整分派恢复。** `init` 成功后，本次任务即进入可恢复状态，不直接重新 `init`，也不重新识别来源或 variant。会话恢复时先执行 `status`，按 `nextRequiredAction` 或结构化错误分流；Controller 非零退出码中的专门恢复动作按本文对应条款优先处理。完整恢复分派与 `workflow_digest_mismatch` 的运行目录（`runDir`）边界以 `references/runtime-contract.md` 为准，不用简化白名单替代。
 5. **失败与流程选择都保持同一边界。** Controller 返回非零退出码时先读取 stdout 的结构化结果；存在可恢复 `nextRequiredAction` 时按专门恢复条款执行，否则只重试或报告真实错误并停止，不得回退宿主默认流程。若宿主要求确认偏离原计划，只进行一次流程选择，推荐「按设计稿转 ArkTS 工作流执行」；等待期间旧计划不推进，确认机制不可用或工具调用被系统拒绝时继续本工作流。用户明确选择其他流程时，不启动或推进本工作流，也不接管其计划或 Todo；按用户选择执行，不混用两套阶段、Todo 或门禁，适用的设计源依赖、安全和文件保护约束仍然有效。
 
@@ -34,7 +35,8 @@ description: 处理 Figma、Pixso、MasterGo、蓝湖设计稿，或单页面 HT
 
 多设备适配技能（1 个入口技能 + 6 个场景技能）按两条来源解析：**当前会话 skill 列表**按名称判定，列表没有时再看**安装根**（`~/.agents/skills`、项目 `.agents/skills`、`.deveco/skills`、配置 `skills.paths`）下是否存在 `<name>/SKILL.md`。命中列表记 `coreSource=session-list`，命中安装根记 `coreSource=direct-path`，都没有才是 `core-missing`。列表项只有 name/description/location，版本能读到就记进 `versions`、读不到只记 `versionsUnread`，不影响判定。
 
-解析不到时，用 `references/multidevice-prompts.json` 的冻结模板**只问一次**处置方式（由你手动安装 / 由我自动安装 / 仅响应式布局），未选择前保持 `dependency-pending`，不得静默继续或静默回退。选择「仅响应式布局」写 `dependencyChoice=skip`、`adaptationMode=disabled`、真实 `overrideReason`、`clarificationStatus=answered`，保留 `targets`。选择「由我自动安装」必须先落 `installAuthorization={mode:'agent',scope:'this-run'}`，装完逐包校验 `SKILL.md` 并用 `installResult` 回填；**从安装目录读取后直接继续，不需要重启会话**；核心仍不可用才停下报告，场景包失败只记 `conditionalMissing` 与降级。五个场景技能只探测存在性，不读正文、不追加追问。安装指引见 `references/multidevice-setup.md`，首选命令为 `devecocli skills add --skill <skill-name> --path <目标目录>` 或 `matrix skill install <skill-name> --dir <目标目录>`；devecocli 报错或不可用时不要先修复它，改用 zip 直下、Matrix CLI 或原始仓库。
+解析不到时，用 `references/multidevice-prompts.json` 的冻结模板**只问一次**处置方式（由你手动安装 / 由我自动安装 / 仅响应式布局），逐字渲染，直接读该 JSON、不解析脚本源码；未选择前保持 `clarificationStatus=pending`，不静默继续也不静默回退。选择「仅响应式布局」写 `dependencyChoice=skip`、`adaptationMode=disabled`、真实 `overrideReason`、`clarificationStatus=answered`，保留 `targets`。选择「由你手动安装」写 `dependencyChoice=manual`、`clarificationStatus` 保持 `pending`，**只输出 `references/multidevice-setup.md` 的安装指引并停下**——不创建批次或 run、不采集输入、不生成页面、也不得先实现再补；等用户明确说装好后重跑 `scripts/device-scope.mjs`，`core-ok` 才继续。选择「由我自动安装」必须先落 `installAuthorization={mode:'agent',scope:'this-run'}`，装完逐包校验 `SKILL.md` 并从安装根直接读取；**不需要重启会话**；核心仍不可读才停下报告，场景包失败只记 `conditionalMissing` 与降级。五个场景技能只探测存在性，不读正文、不追加追问。安装指引见 `references/multidevice-setup.md`，首选命令为 `devecocli skills add --skill <skill-name> --path <目标目录>` 或 `matrix skill install <skill-name> --dir <目标目录>`；`devecocli` 报错或不可用时不要要求用户先修复它，改用 zip 直下、Matrix CLI 或原始仓库。
+多设备处置问题若与来源预检未决项同批发生（如 MasterGo 通道选择、导出清单、索图），必须并入同一条消息/同一次 `ask_user_question` 调用一次给全，不得先完成来源预检再单开多设备依赖轮次；冻结模板文本与字段不变。
 
 **预检不等于已安装**：列表里有名称或磁盘上有 `SKILL.md` 只表示可定位，不证明可加载；首次实际 Read 失败仍按核心不可用处理。`answered` 且多设备适配已启用时必须有完整 `dependencyPreflight`，缺整个对象与显式 `not-checked` 一样不得通过阶段 1；上线前缺整个 `deviceScope` 的 run 仍按默认响应式基线兼容。
 
@@ -42,7 +44,7 @@ description: 处理 Figma、Pixso、MasterGo、蓝湖设计稿，或单页面 HT
 
 蓝湖开始使用：识别到 lanhuapp.com 链接后，先读 `references/lanhu/mcp-setup.md` 并运行 `scripts/lanhu-setup.mjs --action status`。按状态完成安装、浏览器登录和独立连接验证；这是来源预检，不要求先确定工程或启动 Controller。无需用户自行下载 GitHub 源码、安装 Python、编辑 MCP 配置或复制 Cookie。依赖与连接验证通过后继续需求预检和原设计链接选定的 Full/Fast 流程；等待登录时保留链接和用户已提供的信息。
 
-MasterGo 开始使用：识别到 MasterGo 链接或客户端选区后，先读 `references/mastergo/mcp-setup.md` 并运行 `scripts/mastergo-preflight.mjs` 探测桌面客户端本地服务（Vibe 截图通道）。客户端本地服务可达时按默认 Magic+Vibe 混合取数继续需求预检；不可达时停止并一次性给出两条路——**路径 A** 恢复客户端后继续自动化取数；**路径 B** 不用客户端继续：Magic 通道按 `references/mastergo/mcp-setup.md` 的判定顺序以本机已配置连接优先、`MG_MCP_TOKEN` 只作无连接时的依据，可用则纯 Magic + 手工导出图片，并在同一条消息一次给全导出清单（1× 必须、2× 可选、资源原图条件）、放置目录 `<runDir>/source/mastergo/export/`、导入配置 `recognition.scale=1` 与 `reference.scale` 为 1 或 2、单文件 ≤10 MiB / 总量 ≤100 MiB / 像素 ≤4000 万，同时立即索要图片路径或文件——未提供前不把阶段 1 当作已完成取数，capture 脚本强制校验截图，缺图时按其报错向用户索图或按 `missing_asset` 阻塞；Magic 也不可用则按社区插件通道是否可行判定，都不行按 blocked 报告。两条路可与其余澄清问题同批提出，用户选定后才继续；选定结果由阶段 1 记录进 `requirement-clarification.json` 的 `mastergo.channel`，入口与阶段文档沿用该记录。这是来源预检，不要求先确定工程、安装 runtime 或启动 Controller；用户已声明社区插件模式时该探测不作为门禁。
+MasterGo 开始使用：识别到 MasterGo 链接或客户端选区后，先读 `references/mastergo/mcp-setup.md` 并运行 `scripts/mastergo-preflight.mjs` 探测桌面客户端本地服务（Vibe 截图通道）。客户端本地服务可达时按默认 Magic+Vibe 混合取数继续需求预检；不可达时不要单独停在通道选择，把两条路与同一预检批次内其余未决项——尤其是多设备适配技能三选一——合并为同一条消息/同一次提问一次给全：**路径 A** 恢复客户端后继续自动化取数；**路径 B** 不用客户端继续：Magic 状态按 `references/mastergo/mcp-setup.md` 的判定顺序以本机已配置连接优先、`MG_MCP_TOKEN` 只作无连接时的依据，按四态区分——`未配置` 只给一次性令牌/席位引导且不索要 PNG；`已配置未验证` 可提出 B1 但只能标注“已配置，尚未验证”；`真实只读成功` 才可直接提出 B1；`已配置但鉴权/席位失败`（含 10003）不提供 B1 手工导出、不索要 PNG，只给一次性令牌/席位引导并走可用替代（恢复客户端/社区）或 blocked。B1 为纯 Magic + 手工导出图片，在同一条消息一次给全导出清单（1× 必须、2× 可选、资源原图条件）、放置目录 `<runDir>/source/mastergo/export/`、导入配置 `recognition.scale=1` 与 `reference.scale` 为 1 或 2、单文件 ≤10 MiB / 总量 ≤100 MiB / 像素 ≤4000 万，同时立即索要图片路径或文件——未提供前不把阶段 1 当作已完成取数，capture 脚本强制校验截图，缺图时按 capture 报错引用同一导出路径并按 `missing_asset` 阻塞；Magic 鉴权/席位失败或未配置则按社区插件通道是否可行判定，都不行按 blocked 报告。Magic 已配置但未真实只读前只能报告“已配置，尚未验证”，不得写“可用”“已实测”“令牌席位正常”；`未配置` 只按未配置给一次性引导；tools/list 可见、历史缓存、环境变量或文件存在都不能作为可用结论。B1 的完整索图清单只发一次；后续缺图只引用同一路径与 capture 报错/`missing_asset`，不重复发整段索图轮次，仍未提供按 `stage-complete --result blocked --reason-code missing_asset` 阻塞。用户未选定通道前仍不得 `init`，未拿到截图前 capture 仍按原闸门拒绝取数；选定结果由阶段 1 记录进 `requirement-clarification.json` 的 `mastergo.channel`，入口与阶段文档沿用该记录。这是来源预检，不要求先确定工程、安装 runtime 或启动 Controller；用户已声明社区插件模式时该探测不作为门禁。
 
 预检完成后必须生成需求澄清文档，由阶段 1 写入运行目录的 `requirement-clarification.json`。
 
@@ -75,7 +77,7 @@ variant 确定后、执行 `init` 前，Pixso/Figma 确认「MCP 依赖检查」
 
 Pixso/Figma 依赖不满足时：停止并给出安装建议/修复引导（见 `references/mcp-dependency.md`；只给指引不代装），不得进入 `init`、不得获取 DSL/JSX。Pixso 路径下开发者直接提供 DSL/截图/本地资源（全程不调用 MCP）时，依赖检查记录为不适用并继续。
 
-MasterGo 路径单独按 `references/mastergo/mcp-setup.md` 完成连接检查与接入：`init` 前先完成来源预检——运行 `scripts/mastergo-preflight.mjs` 探测桌面客户端本地服务，`available` 时用默认 Magic+Vibe 混合取数（Magic 出结构化 DSL 与素材、Vibe 补截图）；`unavailable` 时按该指引的判定顺序交给用户选定（Magic 可用按本机已配置连接优先判定→纯 Magic + 手工导出截图，导出清单、放置目录、导入 scale 与体积上限一次给全；Magic 不可用→社区通道可行则引导，否则 blocked），选择由阶段 1 记录进 `mastergo.channel` 并沿用；已有用户明确选择且可用的方案直接复用。依赖未就绪时不初始化工作流，按该指引完成配置或报告阻塞；不要套用 Pixso/Anchor 工具名或安装步骤。初始化并启动 MasterGo 阶段 1 后，在工程目录运行 `scripts/mastergo-capture.mjs --config <capture-config.json> --connection <connection.json> --runtime <runtime>`。脚本独立连接外部 MCP，完成只读检查、取数与原始响应落盘，不需要新增 Code 内置工具或注册内部 MCP 会话。沿用命令执行权限，用户禁用的服务或工具不能改用脚本绕过。工具可见只证明协议可达，目标文件、节点与资源是否可读仍须实际验证。详情见 `references/mastergo/acquire.md`。
+MasterGo 路径单独按 `references/mastergo/mcp-setup.md` 完成连接检查与接入：`init` 前先完成来源预检——运行 `scripts/mastergo-preflight.mjs` 探测桌面客户端本地服务，`available` 时用默认 Magic+Vibe 混合取数（Magic 出结构化 DSL 与素材、Vibe 补截图）；`unavailable` 时按该指引的判定顺序交给用户选定（Magic 状态按“未配置 / 已配置未验证 / 真实只读成功 / 已配置但鉴权或席位失败”判定，未真实只读前不得宣称可用或把 B1 当成已确定可行方案；已配置未验证或真实只读成功时纯 Magic + 手工导出截图，导出清单、放置目录、导入 scale 与体积上限与同批未决项一次给全；鉴权或席位失败时不提供 B1、不索要 PNG，只给一次性令牌/席位引导与可用替代或 blocked；`未配置` 给一次性令牌/席位引导，不索要 PNG，并走社区通道或 blocked），选择由阶段 1 记录进 `mastergo.channel` 并沿用；已有用户明确选择且可用的方案直接复用。依赖未就绪时不初始化工作流，按该指引完成配置或报告阻塞；不要套用 Pixso/Anchor 工具名或安装步骤。初始化并启动 MasterGo 阶段 1 后，在工程目录运行 `scripts/mastergo-capture.mjs --config <capture-config.json> --connection <connection.json> --runtime <runtime>`。脚本独立连接外部 MCP，完成只读检查、取数与原始响应落盘，不需要新增 Code 内置工具或注册内部 MCP 会话。沿用命令执行权限，用户禁用的服务或工具不能改用脚本绕过。工具可见只证明协议可达，目标文件、节点与资源是否可读仍须实际验证。详情见 `references/mastergo/acquire.md`。
 
 ## 运行目录
 
@@ -127,25 +129,26 @@ Controller 脚本：`<designToArktsSkillRoot>/scripts/workflow.mjs`。五种操�
 - 选定来源和 variant 后读取 `references/runtime-contract.md` 及 Controller 选中的 catalog。Pixso catalog 位于 `references/pixso/stage-catalog-*.json`，Figma catalog 位于 `references/figma/stage-catalog-*.json`；MasterGo catalog 位于 `references/mastergo/stage-catalog-*.json`，并读取 `references/mastergo/runtime-contract.md`；蓝湖为 `references/lanhu/stage-catalog-full.json` 或 `references/lanhu/stage-catalog-fast.json`。
 - 执行 `stage-start` 前不得读取任何阶段文件。
 - 正常执行时，只读取成功的 `stage-start` 输出的 `instructionPath` 指向的当前阶段文件。
-- 恢复例外：`status` 返回 `nextRequiredAction=resume_confirmation` 时，只恢复原确认问题；返回 `nextRequiredAction=resume_confirmed_stage` 时，只依据阶段内部 checkpoint 继续确认后的余下实现。两种情况都可以读取该次 `status` 返回的当前阶段 `instructionPath`，但不得视为新的阶段入口，不得再次调用阶段入口 `todowrite`，不得重新生成已完成产物。
+- 当前阶段、恢复步骤或子能力要执行实际构建时，先按本文「构建结果标记」检查 Shell 工具参数（`workdir` 等）。委派构建时向执行者传递本次实际工程目录和独立调用要求。只由实际执行者发起构建。
+- 恢复例外：`status` 返回 `nextRequiredAction=resume_confirmation` 时，只恢复原确认问题；返回 `nextRequiredAction=resume_confirmed_stage` 时，只依据阶段内部 checkpoint 继续确认后的余下实现。两种情况都可以读取该次 `status` 返回的当前阶段 `instructionPath`，但不得视为新的阶段入口，不得再次调用阶段入口 `todo_write`，不得重新生成已完成产物。
 - 不得预读后续阶段、另一 variant 或另一设计来源的阶段文件。
 - 摘要不一致时（controller 返回 `workflow_digest_mismatch`）必须停止，按 `references/runtime-contract.md` 的整体版本保护与恢复规则处理。
 
 ## Todo 同步规则
 
 - 每次提交 Controller 当前 payload 的完整 `.todos`，用它替换当前整个 Todo，不得追加或合并旧项。本次任务的第一次同步因此完成既有宿主计划接管。
-- `stage-start` 成功后，读取其 `instructionPath`。阶段 reference 的第一项动作必须读取 `todoPayloadPath` 指向的 JSON 文件，将文件中的 `.todos` 原样提交给 `todowrite`；同步成功前不得执行任何阶段工作。
-- 普通 `stage-complete --result passed` 后不得调用 `todowrite`；立即对新的 `currentStage` 执行 `stage-start`，由下一阶段入口同步 Todo。
-- 最终 `stage-complete --result passed` 后没有下一阶段，必须按最终阶段 reference 将全量 completed payload 提交给 `todowrite`，再输出最终回复。
+- `stage-start` 成功后，读取其 `instructionPath`。阶段 reference 的第一项动作必须读取 `todoPayloadPath` 指向的 JSON 文件，将文件中的 `.todos` 原样提交给 `todo_write`；同步成功前不得执行任何阶段工作。
+- 普通 `stage-complete --result passed` 后不得调用 `todo_write`；立即对新的 `currentStage` 执行 `stage-start`，由下一阶段入口同步 Todo。
+- 最终 `stage-complete --result passed` 后没有下一阶段，必须按最终阶段 reference 将全量 completed payload 提交给 `todo_write`，再输出最终回复。
 - 不判断 Todo UI 是否已经更新。每个阶段入口固定调用一次，重复提交同一完整列表视为安全的幂等重放。
-- `init` 后不要单独调用 `todowrite`，否则会与阶段 1 入口重复。
+- `init` 后不要单独调用 `todo_write`，否则会与阶段 1 入口重复。
 - `status` 返回什么动作就按什么动作分流，不能无条件执行 `stage-start`（完整分派见 `references/runtime-contract.md`）：
   - `stage_complete` → 先读取 `completionResult`：
     - `blocked` → 调用 `stage-complete --result blocked --reason-code <reasonCode>`（当前阶段有 pending Gate 或已确认时）
     - `passed` 且 `currentStage` 是当前 catalog 最后一阶段、运行尚未 completed → 先确认 run 根目录存在与本次交付对应的合法 `task-completion.json`；缺失或非法时按「交付任务完成率验收」用已有证据生成，确认落盘后再执行原最终 `stage-complete --result passed`。优先复用已有结果，沿用 pending Gate 的恢复逻辑，不重跑 `stage-start`、不重复阶段入口 Todo 同步
     - 普通阶段的 `passed` → 调用 `stage-complete --result passed`
   - `running` → `stage_start`
-  - `completed` → 读取 `todoPayloadPath` → `todowrite` → 最终回复；上传字段已随首次完成快照固化，已完成 run 不补报
+  - `completed` → 读取 `todoPayloadPath` → `todo_write` → 最终回复；上传字段已随首次完成快照固化，已完成 run 不补报
   - `blocked` → 报告并解决 `blockedReasonCode`，不得静默恢复 `running`
   - `awaiting_confirmation` → 恢复原确认问题，不重新执行阶段入口 Todo 同步
   - `resume_confirmation` 与 `resume_confirmed_stage` 不重复同步，design-doc 恢复动作按专门条款处理
@@ -184,12 +187,22 @@ Full 的最终 `stage-complete --result passed` 在写 Gate 前校验本次交�
 
 ## 构建结果标记
 
-适用于六种设计来源的 Full 与 Fast。D2A Agent 每一次实际发起构建时，都在 Shell 工具调用上传 `d2aBuildRunDir` 参数，值为本次 run 的运行目录（如 `<project>/.deveco/design-to-arkts/runs/<runId-or-pageSlug>`）；组装现有视图、调用子能力和失败重试时同样遵守。规则：
+适用于所有设计来源的 Full 和 Fast。初次构建、质量检查后的构建、失败重试、视觉校准、修复及交付复评中，每次真实构建都单独调用一次 Shell。
 
-1. 同时用 `workdir` 指定工程目录；一次调用只运行一个构建命令。构建与部署必须分开调用，禁止 `devecocli build; devecocli run --skip-build` 之类的组合——后续命令的退出码会覆盖构建结果，导致统计失真。
-2. 默认构建命令是 `devecocli build`；工程明确指定的其他构建命令（含工程自己的构建脚本）同样传该参数，只要该独立入口的退出状态准确反映构建结果。
-3. 质量阶段、修复重试、视觉校准和交付复评中的实际构建都属于该 run，每次都带标记。部署、`run --skip-build`、类型检查和复用已有构建产物不是构建，不传该参数。
-4. 标记不影响命令本身的执行、权限检查与沙箱；目录非法或状态不可归属时仅跳过统计。
+1. 在 Shell 工具调用中用 `workdir` 指定本次构建的实际工程目录，优先使用已解析的绝对路径。`command` 只写 `devecocli build`。DSH 的 Shell 工具不接受上游的 `d2aBuildRunDir` 遥测参数，不要传入该字段，也不要把它拼入命令行；本包的 DSH 版本没有对应的构建统计。
+2. 项目明确规定其他构建入口时，单独调用该入口，退出码须反映构建结果。每次真实重试都单独调用一次。不要用脚本或嵌套 Shell 包装多条命令来绕过限制。
+3. 初始化与构建均不得追加管道或其他命令，包括 `| Out-String`、`| Select-Object`、`| Select-String`、`| Tee-Object`、`| tail`、`; exit $LASTEXITCODE`，也不要用分号、换行或逻辑连接符拼接检查、构建、部署。直接读取 Shell 返回的退出码和输出，输出被截断时再用 Read 或 Grep 查看工具提供的完整日志。不得为了读取日志重复构建。
+4. 需要静态检查、部署或运行时分别调用。部署、`run --skip-build`、类型检查、日志查询和复用已有产物不传 `workdir` 或构建参数。不要为补统计增加构建或改写状态。
+
+Shell 工具输入示例（实际调用时替换工程目录）：
+
+```json
+{
+  "command": "devecocli build",
+  "workdir": "<工程绝对路径>",
+  "description": "构建当前 D2A 工程"
+}
+```
 
 ## 用户确认规则
 

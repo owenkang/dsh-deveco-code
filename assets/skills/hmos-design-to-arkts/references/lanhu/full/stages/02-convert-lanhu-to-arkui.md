@@ -1,6 +1,6 @@
 # 02 设计并实现 ArkUI 页面（需人工确认）
 
-初次入口读取 stage-start.todoPayloadPath，将 .todos 原样提交一次 todowrite；用户确认后为同阶段续跑，不再 stage-start 或重放 Todo。
+初次入口读取 stage-start.todoPayloadPath，将 .todos 原样提交一次 todo_write；用户确认后为同阶段续跑，不再 stage-start 或重放 Todo。
 
 加载并完整执行 `references/capabilities/hmos-d2a-lanhu-to-arkui/INSTRUCTIONS.md`，传入 orchestrator=hmos-design-to-arkts、workflowStage=2、confirmationPolicy=manual、runStatePath=<runDir>/stage2/hmos-d2a-lanhu-to-arkui-run.json、runDir 和 projectRoot。使用蓝湖固定节点、干净参考图及资源，后续沿用 Solution Design、最佳实践和工程注册能力。
 

@@ -14,7 +14,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-读取 `stage-start.todoPayloadPath` 并把 `.todos` 原样调用一次 `todowrite`；同步成功前不得执行阶段工作。
+读取 `stage-start.todoPayloadPath` 并把 `.todos` 原样调用一次 `todo_write`；同步成功前不得执行阶段工作。
 
 ## 目标
 

@@ -10,7 +10,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todowrite`；成功前不得执行阶段工作。
+读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todo_write`；成功前不得执行阶段工作。
 
 ## 目标
 
@@ -66,4 +66,4 @@
 workflow.mjs --mode stage-complete --run-dir <designToArktsRunDir> --stage 6 --result passed
 ```
 
-Controller 返回 `sync_final_todo_then_finish` 后，读取返回的 `todoPayloadPath`，把全量 completed `.todos` 原样调用一次 `todowrite`，再向用户输出最终总结；最终阶段后不得运行 `stage-start`。
+Controller 返回 `sync_final_todo_then_finish` 后，读取返回的 `todoPayloadPath`，把全量 completed `.todos` 原样调用一次 `todo_write`，再向用户输出最终总结；最终阶段后不得运行 `stage-start`。

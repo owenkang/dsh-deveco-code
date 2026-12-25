@@ -1,5 +1,6 @@
 /**
- * `devecocli` tools: build, run, checks, documentation search, and device UI control.
+ * `devecocli` tools: build, run, checks, documentation search, device UI control,
+ * and the scratch-project `arkts_static_check` verifier.
  *
  * DevEco Code reaches these through its shell tool. This package exposes them as
  * tools so the model gets the command line it already documents in the bundled
@@ -11,6 +12,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-working-directory'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { registerArktsStaticCheck } from './arkts-check.ts'
 import {
   DEFAULT_MAX_BYTES,
   DEFAULT_TIMEOUT_MS,
@@ -259,4 +261,5 @@ export function registerHarmonyTools(ctx: Context, options: ToolOptions): void {
   })
 
   for (const tool of [build, run, check, docs, ui]) ctx.tools.register(tool)
+  registerArktsStaticCheck(ctx, options)
 }

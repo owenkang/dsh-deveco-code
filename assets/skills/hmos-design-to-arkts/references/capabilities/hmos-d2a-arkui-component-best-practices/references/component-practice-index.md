@@ -17,8 +17,8 @@
 - 组件相关文章：405 篇
 - 原子组件文章：72 篇
 - 其他组件文章：333 篇
-- 本地语料目录：`<corpus-root>`
-- 索引表：`<corpus-root>/manifest.csv`
+- 本地语料目录：`/Users/<developer>/Documents/New project/downloads/arkui-component-articles`
+- 索引表：`/Users/<developer>/Documents/New project/downloads/arkui-component-articles/manifest.csv`
 - 轻量分发索引：`references/component-practice-index.json`
 - 文章覆盖地图：`references/article-coverage-map.md`
 
@@ -166,7 +166,7 @@ node scripts/search-practices.mjs Navigation --json
 如果本机保留了原始 405 篇 Markdown，可以继续用 `rg` 检索本地 Markdown：
 
 ```bash
-rg -n "堆叠|Stack|Swiper" "<corpus-root>/markdown"
+rg -n "堆叠|Stack|Swiper" "/Users/<developer>/Documents/New project/downloads/arkui-component-articles/markdown"
 ```
 
 读取相关文章后，不要照搬整篇文章；应抽取：

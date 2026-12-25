@@ -10,7 +10,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todowrite`；成功前不得执行阶段工作。
+读取 `stage-start.todoPayloadPath`，将 `.todos` 原样调用一次 `todo_write`；成功前不得执行阶段工作。
 
 ## 执行
 
@@ -33,7 +33,7 @@ ledger 缺失、无法解析、invocationId 不一致、必需 completed 记录�
 workflow.mjs --mode stage-complete --run-dir <designToArktsFastRunDir> --stage 5 --result passed
 ```
 
-Controller 返回 `sync_final_todo_then_finish` 后，读取 `todoPayloadPath`，把全量 completed `.todos` 原样调用一次 `todowrite`，再输出最终总结；不得运行后续 `stage-start`。
+Controller 返回 `sync_final_todo_then_finish` 后，读取 `todoPayloadPath`，把全量 completed `.todos` 原样调用一次 `todo_write`，再输出最终总结；不得运行后续 `stage-start`。
 
 ## 多设备交付摘要（按需启用）
 

@@ -2,7 +2,7 @@
 
 ## 阶段入口
 
-读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todowrite。同步成功后才执行以下工作。正常完成后 stage-complete --stage 3 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
+读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todo_write。同步成功后才执行以下工作。正常完成后 stage-complete --stage 3 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
 
 加载 hmos-d2a-arkts-logic-completer（references/capabilities/hmos-d2a-arkts-logic-completer/INSTRUCTIONS.md）全文并执行。消费 requirement-clarification、design-doc、组件树和已生成页面，实现明确需求内的交互、校验、状态和路由。
 

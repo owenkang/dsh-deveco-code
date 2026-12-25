@@ -8,6 +8,7 @@ Steps to release `dsh-deveco-code` to npm and list it in a DeepSeek Harness plug
 |---|---|
 | Node.js | `>=24.22.3` (matches `engines.node`) |
 | pnpm | The version in `packageManager` (11.28.5) |
+| npm/npx | Ships with Node.js; the default `devecocliPath` runs the pinned CLI (`npm:@deveco/deveco-cli@1.3.14-alpha`) through `npx --yes`, which needs npm cache access or a prior cache fill |
 | npm account | Optional. The package is unscoped and `dsh-deveco-code` is unclaimed on the public registry; publishing to npm needs an account that can push it |
 | Registry | Public npm. This project targets no private registry |
 | `index.json` host | The Git repository itself; clients read `index.json` from the default branch |
@@ -24,7 +25,7 @@ Raise `version` in `package.json` before publishing. Use the same value in `inde
 pnpm install
 pnpm run build        # tsc → lib/
 pnpm run typecheck
-pnpm run test         # 18 tests
+pnpm run test         # 34 tests
 pnpm run verify       # bundle patch + desensitization
 npm pack --dry-run    # inspect the published file list
 ```
@@ -77,8 +78,9 @@ Then, in that profile:
 
 - the Plugins page lists `dsh-deveco-code` with the title and description from `locale/<language>.json`;
 - enabling it adds the five presets `harmony`, `harmony-debug`, `harmony-dfx`, `harmony-full`, and `harmony-ask`;
-- a session using one of them exposes `harmony_build`, `harmony_run`, `harmony_check`, `harmony_docs`, `harmony_ui`, and `spec_write`;
-- `devecocli --version` resolves for the account running DSH, and `DEVECO_HOME` is set when the CLI needs it.
+- a session using one of them exposes `harmony_build`, `harmony_run`, `harmony_check`, `harmony_docs`, `harmony_ui`, `arkts_static_check`, and `spec_write`;
+- project skills placed under `.deveco/skill(s)/**/SKILL.md` are discovered for a session working in that repository;
+- the default `devecocliPath` (`npm:@deveco/deveco-cli@1.3.14-alpha`) resolves through `npx` for the account running DSH, or a configured local command/path resolves and reports `check arkts` support; `DEVECO_HOME` is set when the CLI needs it.
 
 ## 8. Withdrawing a version
 
@@ -89,7 +91,7 @@ Remove or replace the version entry in `index.json` and commit it; the `dist-tag
 These need a decision that this repository cannot make on its own:
 
 - **Repository ownership.** The manifest names `https://github.com/owenkang/dsh-deveco-code`. If the repository moves, `repository.url` in `package.json` and the generated `source.url` in `index.json` must move together.
-- **Tracked CLI version.** The stable line is pinned to `@deveco/deveco-cli-common@1.3.12`. `hmos-one-sdk-skill` follows `1.3.14-alpha` until a stable release includes it; bump both together when the upstream line moves.
+- **Tracked CLI version.** All four CLI skills are pinned to `@deveco/deveco-cli-common@1.3.14-alpha` (the current `latest` release); bump the tracked version together when the upstream dist-tag moves.
 - **Removed skill.** `ui-verification-with-deeplink` is no longer bundled because neither the repository nor the CLI package publishes it.
 
 ## 9. Listing on dsh-market

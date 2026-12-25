@@ -1,6 +1,6 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -80,10 +80,18 @@ describe('deveco-harmony prompt', () => {
     expect(rules).not.toContain('DevEco Code, an interactive CLI tool')
   })
 
-  it('prepends the complete agent prompt in full mode', () => {
+  it('prepends the DSH-native build prompt in full mode', () => {
     const full = promptText(assets, 'full')
-    expect(full.startsWith('You are DevEco Code')).toBe(true)
+    expect(full.startsWith('You are a HarmonyOS / ArkTS application development agent')).toBe(true)
     expect(full).toContain('ArkTS / ArkUI codegen rules')
+    expect(full).not.toContain('You are DevEco Code')
+  })
+
+  it('keeps retired upstream agent modes as ruleset-only compatibility aliases', () => {
+    const rules = promptText(assets, 'rules')
+    for (const mode of ['plan', 'explore', 'goal', 'spec-implementation', 'spec-verify'] as const) {
+      expect(promptText(assets, mode)).toBe(rules)
+    }
   })
 
   it('contributes nothing in none mode', () => {
@@ -94,6 +102,7 @@ describe('deveco-harmony prompt', () => {
     const ask = promptText(assets, 'ask')
     expect(ask.startsWith('You are a HarmonyOS Q&A agent.')).toBe(true)
     expect(ask).toContain('ArkTS / ArkUI codegen rules')
+    expect(ask).toContain('`arkts_static_check` tool')
   })
 })
 
@@ -112,7 +121,7 @@ describe('deveco-harmony configuration', () => {
 describe('deveco-harmony spec_write', () => {
   it('registers the SDD artifact tool and the devecocli tools', async () => {
     const { ctx } = await mount()
-    const names = ['spec_write', 'harmony_build', 'harmony_run', 'harmony_check', 'harmony_docs', 'harmony_ui']
+    const names = ['spec_write', 'harmony_build', 'harmony_run', 'harmony_check', 'harmony_docs', 'harmony_ui', 'arkts_static_check']
     for (const name of names) expect(ctx.tools.get(name)?.name).toBe(name)
   })
 
@@ -163,6 +172,96 @@ describe('deveco-harmony spec_write', () => {
       expect(validateDocument(path, 'spec')).toBe('')
     } finally {
       await rm(directory, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('deveco-harmony project skills', () => {
+  it('discovers project .deveco skills up to the worktree root', async () => {
+    const repository = await mkdtemp(join(tmpdir(), 'deveco-project-'))
+    try {
+      await mkdir(join(repository, '.git'))
+      const nested = join(repository, 'packages', 'app')
+      await mkdir(nested, { recursive: true })
+      const rootSkill = join(repository, '.deveco', 'skills', 'project-skill')
+      await mkdir(rootSkill, { recursive: true })
+      await writeFile(
+        join(rootSkill, 'SKILL.md'),
+        '---\nname: project-skill\ndescription: Project skill.\n---\n\nProject body.\n',
+        'utf8',
+      )
+      const nestedSkill = join(nested, '.deveco', 'skill', 'nested-skill')
+      await mkdir(nestedSkill, { recursive: true })
+      await writeFile(
+        join(nestedSkill, 'SKILL.md'),
+        '---\nname: nested-skill\ndescription: Nested skill.\n---\n\nNested body.\n',
+        'utf8',
+      )
+
+      const { ctx } = await mount()
+      const catalog = await ctx.skills.list({ cwd: nested })
+      expect(catalog.map(skill => skill.name)).toContain('project-skill')
+      expect(catalog.map(skill => skill.name)).toContain('nested-skill')
+      expect(catalog.find(skill => skill.name === 'project-skill')?.source).toBe('project-dsh')
+
+      const loaded = await ctx.skills.get('project-skill', { cwd: nested })
+      expect(loaded?.content).toBe('Project body.')
+      expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: rootSkill.split(sep).join('/') })
+    } finally {
+      await rm(repository, { recursive: true, force: true })
+    }
+  })
+
+  it('lets a project skill replace a bundled skill of the same name', async () => {
+    const repository = await mkdtemp(join(tmpdir(), 'deveco-project-'))
+    try {
+      await mkdir(join(repository, '.git'))
+      const directory = join(repository, '.deveco', 'skills', 'hmos-design-to-arkts')
+      await mkdir(directory, { recursive: true })
+      await writeFile(
+        join(directory, 'SKILL.md'),
+        '---\nname: hmos-design-to-arkts\ndescription: Project override.\n---\n\nProject override body.\n',
+        'utf8',
+      )
+      const { ctx } = await mount()
+      const catalog = await ctx.skills.list({ cwd: repository })
+      expect(catalog.filter(skill => skill.name === 'hmos-design-to-arkts')).toHaveLength(1)
+      expect(catalog.find(skill => skill.name === 'hmos-design-to-arkts')?.source).toBe('project-dsh')
+      const loaded = await ctx.skills.get('hmos-design-to-arkts', { cwd: repository })
+      expect(loaded?.content).toBe('Project override body.')
+    } finally {
+      await rm(repository, { recursive: true, force: true })
+    }
+  })
+
+  it('skips malformed project skills without hiding valid ones', async () => {
+    const repository = await mkdtemp(join(tmpdir(), 'deveco-project-'))
+    try {
+      await mkdir(join(repository, '.git'))
+      const broken = join(repository, '.deveco', 'skills', 'broken')
+      await mkdir(broken, { recursive: true })
+      await writeFile(join(broken, 'SKILL.md'), 'no frontmatter here\n', 'utf8')
+      const invalidName = join(repository, '.deveco', 'skills', 'invalid-name')
+      await mkdir(invalidName, { recursive: true })
+      await writeFile(
+        join(invalidName, 'SKILL.md'),
+        '---\nname: Invalid_Name\ndescription: Bad name.\n---\n\nBody.\n',
+        'utf8',
+      )
+      const valid = join(repository, '.deveco', 'skills', 'valid-skill')
+      await mkdir(valid, { recursive: true })
+      await writeFile(
+        join(valid, 'SKILL.md'),
+        '---\nname: valid-skill\ndescription: Valid.\n---\n\nValid body.\n',
+        'utf8',
+      )
+      const { ctx } = await mount()
+      const catalog = await ctx.skills.list({ cwd: repository })
+      expect(catalog.map(skill => skill.name)).toContain('valid-skill')
+      expect(catalog.map(skill => skill.name)).not.toContain('broken')
+      expect(catalog.map(skill => skill.name)).not.toContain('Invalid_Name')
+    } finally {
+      await rm(repository, { recursive: true, force: true })
     }
   })
 })

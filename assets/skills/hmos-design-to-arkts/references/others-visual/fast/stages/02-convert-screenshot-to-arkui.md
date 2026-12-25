@@ -14,7 +14,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-读取 `stage-start.todoPayloadPath` 并把 `.todos` 原样调用一次 `todowrite`；同步成功前不得执行阶段工作。Fast 模式无人工确认，`stage-start` 后直接执行本阶段全部步骤，不存在 `resume_confirmed_stage` 中段续跑。
+读取 `stage-start.todoPayloadPath` 并把 `.todos` 原样调用一次 `todo_write`；同步成功前不得执行阶段工作。Fast 模式无人工确认，`stage-start` 后直接执行本阶段全部步骤，不存在 `resume_confirmed_stage` 中段续跑。
 
 ## 目标
 

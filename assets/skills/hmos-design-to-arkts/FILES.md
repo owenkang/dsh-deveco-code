@@ -9,7 +9,7 @@ SKILL.md
 scripts/workflow.mjs
 # @note adaptation-contract.mjs 是 设备范围与多设备适配 共享纯函数与受限 JSON Schema 校验器：deviceScope 规范化、默认五类覆盖、会话列表/安装根双来源解析、多设备适配 真值和稳定错误路径均由它提供；Controller 只校验存在的 deviceScope，上线前缺字段保持 响应式基线
 scripts/adaptation-contract.mjs
-# @note scripts/device-scope.mjs 是 deviceScope 的唯一写入口：读 answers.json（user/skillRoots/availableSkills/dependencyChoice/installResult），内部调 resolveDeviceScope，把 deviceScope 合并进 requirement-clarification.json，并回吐唯一的技能问题冻结文案；拒绝在 preCheckCompleted=true 之后改写范围
+# @note scripts/device-scope.mjs 是 deviceScope 的唯一写入口：读 answers.json（user/skillRoots/availableSkills/dependencyChoice/installResult），内部调 resolveDeviceScope，把 deviceScope 合并进 requirement-clarification.json，并回吐唯一的技能问题冻结文案与 nextAction（ask-dependency-choice / await-manual-install / proceed）；拒绝改写已结算范围，pending 期间允许重写以便手动安装装完回填
 scripts/device-scope.mjs
 # @note adaptation-matrix-audit.mjs 是 多设备适配 确定性只读审计器：schema/引用/路由/规则闭环/代码定位与稳定 JSON+MD review；支持 --pages-from 页面发现，无时间戳、无 --gate、不改矩阵或代码，warning 只提醒建议
 scripts/adaptation-matrix-audit.mjs
@@ -18,6 +18,8 @@ scripts/pixso-arkts/pixso-arkts.js
 scripts/pixso-arkts/call-pixso-arkts.mjs
 # @note scripts/visual_probe.mjs 是截图路径（others-visual）的确定性像素取样器：阶段 1 单次调用（budget.passes=1），Node 原生解码 PNG 与 baseline JPEG（零外部依赖），progressive JPEG 才降级到已依赖的 Playwright/Chromium
 scripts/visual_probe.mjs
+# @note scripts/figma-asset-check.mjs 是 Figma Full 阶段的本地图片绑定辅助检查器：只读本 run 的 Figma 节点缓存、JSX 图片引用、本地素材与参考截图，输出可疑槽位的简短 JSON 建议；不联网、不写工程、不改变评分
+scripts/figma-asset-check.mjs
 # @note scripts/visual_region_diff.mjs 是截图路径的可选结构诊断器：输入设计稿与候选截图的两份 visual_probe 报告，按归一化坐标逐区比对（分区边界缺失/位移超容差为失败，块尺寸/圆角/背景/色板/文字行为告警），产出 region-diff.json；阶段 5 判据归主流评分，本脚本只在定位争议时作"哪一区差多少"的归因线索
 scripts/visual_region_diff.mjs
 # @note scripts/layout-audit.mjs 是 响应式基线静态审计器（提醒+建议）：由阶段指令调用（质量阶段初跑 + 校准收尾纯静态复跑），A–E 判据与豁免见 references/responsive-baseline.md；报告无时间戳、相对路径、稳定排序（同输入逐字节一致）；--suggest-fixes 为每条 finding 附最小修复建议（不自动改码）；审计失败不改变阶段通过条件
@@ -162,7 +164,7 @@ references/capabilities/hmos-d2a-solution-design/INSTRUCTIONS.md
 references/capabilities/hmos-d2a-ui-reconstruction-score/INSTRUCTIONS.md
 
 # --- Evals (dev-time) ---
-# @note evals/evals.json 定义入口决策点校验用例（来源识别/双来源冲突/参数冲突/缺 node-id 澄清/sections+extractSvg 图标流程/10003 席位门槛 blocked/MasterGo 客户端不可用时来源预检提前提示两路径），开发态产物，运行时不加载
+# @note evals/evals.json 定义入口决策点校验用例（来源识别/双来源冲突/参数冲突/缺 node-id 澄清/sections+extractSvg 图标流程/10003 席位门槛 blocked/MasterGo 客户端不可用时来源预检提前提示两路径且同批一次给全/Magic 10003 只读探针状态口径/magic-manual 缺图不重复索图），开发态产物，运行时不加载
 evals/evals.json
 
 # --- MasterGo Full/Fast ---
@@ -187,7 +189,7 @@ references/mastergo/stage-catalog-fast.json
 references/mastergo/stage-catalog-full.json
 scripts/mastergo-source.mjs
 scripts/mastergo-capture.mjs
-# @note scripts/mastergo-preflight.mjs 是 MasterGo 来源预检：`init` 前探测桌面客户端本地服务端口（默认 127.0.0.1:30678），输出 {status,endpoint[,reason]}；--connection 传连接文件，只有其中 local 连接的 loopback --url 带显式端口才改探测地址（无端口或无法解析按缺省回落默认地址），精确定址用 --endpoint（须为完整 http:// 或 https:// URL 且带显式端口；80/443 会被 URL 归一化掉，按缺端口处理）；--connection 与 --endpoint 互斥；不可达时入口按 mcp-setup 的判定顺序给出两条路（恢复客户端 / 纯 Magic + 手工导出或社区通道，否则 blocked）等用户选定
+# @note scripts/mastergo-preflight.mjs 是 MasterGo 来源预检：`init` 前探测桌面客户端本地服务端口（默认 127.0.0.1:30678），输出 {status,endpoint[,reason]}；--connection 传连接文件，只有其中 local 连接的 loopback --url 带显式端口才改探测地址（无端口或无法解析按缺省回落默认地址），精确定址用 --endpoint（须为完整 http:// 或 https:// URL 且带显式端口；80/443 会被 URL 归一化掉，按缺端口处理）；--connection 与 --endpoint 互斥；不可达时入口按 mcp-setup 的 Magic 四态（未配置/已配置未验证/真实只读成功/已配置但鉴权或席位失败）与判定顺序给出两条路（恢复客户端 / 纯 Magic + 手工导出或社区通道，否则 blocked），10003/鉴权失败不提供 B1、不索 PNG，通道选择与同批未决项（含多设备三选一）合并为同一条消息/同一次提问一次给全后等用户选定
 scripts/mastergo-preflight.mjs
 scripts/mastergo-connection.mjs
 scripts/mastergo-evidence.mjs

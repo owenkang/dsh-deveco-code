@@ -63,7 +63,7 @@ Controller 脚本路径：`<designToArktsSkillRoot>/scripts/workflow.mjs`。
 node scripts/workflow.mjs --mode init --source pixso|figma|mastergo|lanhu|others-html|others-visual --variant full|fast --run-dir <runDir>
 ```
 
-校验设计来源、variant 和对应 catalog，校验所有阶段文件存在且路径未越界，计算 `workflowDigest`，创建 `stage-gates/`，创建 `workflow-state.json`（当前阶段为 1），生成初始 Todo payload。省略 `--source` 仅为旧 Pixso 调用兼容，默认 `pixso`；新调用必须显式传入。返回 `nextRequiredAction: stage_start`，不要求立即调用 `todowrite`。
+校验设计来源、variant 和对应 catalog，校验所有阶段文件存在且路径未越界，计算 `workflowDigest`，创建 `stage-gates/`，创建 `workflow-state.json`（当前阶段为 1），生成初始 Todo payload。省略 `--source` 仅为旧 Pixso 调用兼容，默认 `pixso`；新调用必须显式传入。返回 `nextRequiredAction: stage_start`，不要求立即调用 `todo_write`。
 
 如果运行目录已存在有效状态，拒绝覆盖。
 
@@ -98,7 +98,7 @@ node scripts/workflow.mjs --mode status --run-dir <runDir>
 
 如果当前阶段 Gate 存在但不满足 canonical 结构（stage 错误、status 非法或 reasonCode 非法），返回 `current_stage_gate_invalid` 错误，不返回 `stage_start`，也不覆盖 Gate。Figma 与 Pixso 一致：非终态（`running`、`awaiting_confirmation`）当前 Gate 无效时，`status` 返回非零退出码、`error=current_stage_gate_invalid` 和具体 `issues`，不返回正常下一动作，也不覆盖 Gate、state 或 Todo 文件。
 
-`awaiting_confirmation` 恢复时返回当前阶段 `instructionPath`，但不得把该读取当作一次新阶段入口，也不得再次调用 `todowrite`。
+`awaiting_confirmation` 恢复时返回当前阶段 `instructionPath`，但不得把该读取当作一次新阶段入口，也不得再次调用 `todo_write`。
 
 ### stage-start
 
@@ -238,12 +238,12 @@ Gate 必须先于 state 写入，因为已推进的 state 不允许缺少对应 
 
 返回值：
 
-- 非最终阶段 `passed`：返回 `nextRequiredAction: stage_start`，不指示立即调用 `todowrite`。
+- 非最终阶段 `passed`：返回 `nextRequiredAction: stage_start`，不指示立即调用 `todo_write`。
 - 最终阶段 `passed`：返回 `nextRequiredAction: sync_final_todo_then_finish` 和 `todoPayloadPath`，要求最终同步。
 - `blocked`：返回 `nextRequiredAction: resolve_blocking_issue`。
 - 最终阶段 `passed` 缺少可用交付评分：非零退出并返回 `final_score_evidence_required`，这是可纠正的拒绝，不是 `blocked`，补齐产物后重试同一 `stage`/`result`。
 
-不允许批量完成多个阶段。普通 `stage-complete` 后不得调用 `todowrite`。
+不允许批量完成多个阶段。普通 `stage-complete` 后不得调用 `todo_write`。
 
 ## 用户确认流程
 
@@ -281,7 +281,7 @@ Pixso Full 阶段 5 使用完成前确认；Figma/others-html/others-visual Full
 
 1. `workflow-state.json` 是事实来源，Todo 是可重建的 UI 投影。
 2. `stage-start` 负责刷新阶段入口 payload。
-3. 阶段 reference 负责在开始工作前调用一次 `todowrite`。
+3. 阶段 reference 负责在开始工作前调用一次 `todo_write`。
 4. 每次提交 Controller 当前 payload 的完整 `.todos`，用它替换当前整个 Todo，不得追加或合并旧项；本次任务的第一次同步因此完成既有宿主计划接管。
 5. 普通阶段出口不更新 Todo。
 6. 最终阶段出口额外更新一次 Todo。
@@ -298,7 +298,7 @@ workflow completed    -> 全部 completed
 
 `todo-payload.json` 是临时便利文件，可随时从状态重新生成。Todo 同步失败不应篡改工作流状态；下次 `stage-start` 可以重新生成相同 payload。无需 acknowledge 握手。
 
-预期调用次数：假设工作流共有 `N` 个阶段，每个阶段入口调用一次 `todowrite`（共 `N` 次），最终阶段完成后调用一次（共 `1` 次），整个工作流正常执行共 `N + 1` 次。禁止在普通阶段出口和下一阶段入口各调用一次。
+预期调用次数：假设工作流共有 `N` 个阶段，每个阶段入口调用一次 `todo_write`（共 `N` 次），最终阶段完成后调用一次（共 `1` 次），整个工作流正常执行共 `N + 1` 次。禁止在普通阶段出口和下一阶段入口各调用一次。
 
 ## 恢复规则
 
@@ -311,10 +311,10 @@ running（当前阶段有 pending Gate 或已确认）:
   -> blocked: stage-complete --result blocked --reason-code <reasonCode>
 
 running（其它）:
-  status -> stage-start -> 读取当前 reference -> todowrite -> 继续阶段
+  status -> stage-start -> 读取当前 reference -> todo_write -> 继续阶段
 
 completed:
-  status -> 读取 todoPayloadPath -> todowrite -> 最终回复
+  status -> 读取 todoPayloadPath -> todo_write -> 最终回复
 
 awaiting_confirmation:
   status -> 读取 completionResult
@@ -328,7 +328,7 @@ awaiting_confirmation:
 
 running（中段确认已接受）:
   status -> resume_confirmed_stage -> 读取返回的 instructionPath
-  -> 从阶段内部 checkpoint 继续，不 stage-start、不 todowrite
+  -> 从阶段内部 checkpoint 继续，不 stage-start、不 todo_write
 
 blocked:
   status -> 报告并解决 blockedReasonCode，不得静默恢复 running
@@ -470,7 +470,7 @@ Full 运行目录为 `.deveco/design-to-arkts/runs/{runId}/`，Fast 运行目录
 
 - 不得创建 `workflow-manifest.json` 或逐阶段 instruction 证据。
 - 不得创建 `todo-manifest.json` 或 `todo-state.json`。
-- 不得使用 `restore -> todowrite -> acknowledge` 多阶段握手。
+- 不得使用 `restore -> todo_write -> acknowledge` 多阶段握手。
 - 不得自动重建 manifest 或自动迁移已完成阶段。
 - 不得在摘要不一致时自动更新状态中的摘要。
 - 不得批量完成、预写或跳过后续 gate。

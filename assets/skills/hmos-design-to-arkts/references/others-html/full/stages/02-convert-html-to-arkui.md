@@ -14,7 +14,7 @@
 
 ## 强制阶段入口 Todo 同步
 
-首次进入本阶段时，读取 `stage-start.todoPayloadPath`，把 `.todos` 原样调用一次 `todowrite`，成功后才能执行。用户确认后 Controller 返回 `resume_confirmed_stage`；这是**同一阶段的中段续跑**，禁止再次 `stage-start`，也禁止重放 Todo。
+首次进入本阶段时，读取 `stage-start.todoPayloadPath`，把 `.todos` 原样调用一次 `todo_write`，成功后才能执行。用户确认后 Controller 返回 `resume_confirmed_stage`；这是**同一阶段的中段续跑**，禁止再次 `stage-start`，也禁止重放 Todo。
 
 ## 目标
 

@@ -2,7 +2,7 @@
 
 ## 阶段入口
 
-读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todowrite。同步成功后才执行以下工作。正常完成后 stage-complete --stage 2 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
+读取本次成功 stage-start 返回的 todoPayloadPath，原样把 .todos 调用一次 todo_write。同步成功后才执行以下工作。正常完成后 stage-complete --stage 2 --result passed；失败使用现有稳定 reason code blocked，并保存具体原因。
 
 加载能力 hmos-d2a-lanhu-to-arkui（references/capabilities/hmos-d2a-lanhu-to-arkui/INSTRUCTIONS.md）全文，完整执行，传递 orchestrator、workflowStage=2、confirmationPolicy=auto-accept、runStatePath、runDir 和锁定 projectRoot。
 
